@@ -3,10 +3,10 @@ const DEFAULT_GAS_URL ="https://script.google.com/macros/s/AKfycbwce46l9Emt28yfw
 let GAS_WEBAPP_URL = localStorage.getItem("saved_gas_webapp_url") || DEFAULT_GAS_URL;
 
 const REPORT_DESCRIPTIONS = {
-  "DailyReport_ProductionNumbers_RT": "Sản lượng & phế phẩm theo tuần (Thứ 2 -> CN)",
-  "TC_01_ProductionReporting_Live": "Nhập kho thành phẩm Live (Cả năm)",
-  "TC_01_ProductionReporting": "Lịch sử nhập kho chuẩn FG / Menge",
-  "8-000_Customer_Deliveries": "Giao hàng khách hàng (Thứ 2 -> CN)",
+  "DailyReport_ProductionNumbers_RT": "Sản lượng & phế phẩm theo tuần (Thứ 2 -> Thứ 2)",
+  "TC_01_ProductionReporting_Live": "Nhập kho thành phẩm Live (Đầu năm -> Hôm nay)",
+  "TC_01_ProductionReporting": "Lịch sử nhập kho chuẩn FG / Menge (Đầu năm -> Hôm nay)",
+  "8-000_Customer_Deliveries": "Giao hàng khách hàng (Thứ 2 -> Thứ 2)",
   "OpenWorkOrders_8000": "Lệnh sản xuất đang mở (WO-8000)",
   "WiP_Workcycles": "Bán thành phẩm trên chuyền (WIP)",
   "StockOnHand_8000": "Tồn kho thực tế tại kho 8000"

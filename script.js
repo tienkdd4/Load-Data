@@ -1,5 +1,5 @@
 // ==================== [JS 1: URL GAS, GIẢI THÍCH THẺ, TOAST & BỘ LỌC] ====================
-const DEFAULT_GAS_URL ="https://script.google.com/macros/s/AKfycbzFeVoQQtVlYKHN9FJgcAoJi3oXEO13v1PvsZp-faHay0FpetAL1l8K9wf19rck7-9s/exec";
+const DEFAULT_GAS_URL ="https://script.google.com/macros/s/AKfycbwce46l9Emt28yfwzew7kj29goh5jkTwml-pZYPZbnlYvRoJGSk8sGFs-m7CMsQvS8/exec";
 let GAS_WEBAPP_URL = localStorage.getItem("saved_gas_webapp_url") || DEFAULT_GAS_URL;
 
 const REPORT_DESCRIPTIONS = {
@@ -410,8 +410,7 @@ function renderScheduleUI() {
 // ==================== [HẾT JS 2] ===================================================================
 
 
-
-// ==================== [JS 3: KẾT NỐI APPS SCRIPT, BANNER MACRO & PAUSE/RESUME] ====================
+// ==================== [JS 3: KẾT NỐI APPS SCRIPT, BẢNG OUTPUT AT FG & PAUSE/RESUME] ====================
 let prevMacroTask = "";
 
 function setConnBadge(isOk, text) {
@@ -419,6 +418,55 @@ function setConnBadge(isOk, text) {
   const lbl = document.getElementById("connStatus");
   if (dot) dot.className = isOk ? "dot-live" : "dot-err";
   if (lbl) lbl.textContent = text;
+}
+
+function parseTableNum(str) {
+  if (!str || str === "-" || str === "") return null;
+  const cleaned = String(str).replace(/,/g, "").trim();
+  const num = parseFloat(cleaned);
+  return isNaN(num) ? null : num;
+}
+
+function getActualCellClass(planStr, actualStr) {
+  const aNum = parseTableNum(actualStr);
+  if (aNum === null) return "col-plan";
+  const pNum = parseTableNum(planStr) || 0;
+  if (pNum > 0 && aNum < pNum) return "act-low";
+  return "act-ok";
+}
+
+function renderOutputAtFgTable(fgData) {
+  const box = document.getElementById("outputFgContainer");
+  const badge = document.getElementById("outputFgTimeBadge");
+  if (!box || !fgData || !Array.isArray(fgData.rows) || fgData.rows.length === 0) return;
+
+  if (badge) badge.textContent = `Cập nhật lúc: ${fgData.updatedAt || "Vừa xong"}`;
+  const daysHeader = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  const dates = fgData.dates || [];
+
+  let thead1 = `<tr><th rowspan="2">Product</th><th rowspan="2">Project</th>`;
+  let thead2 = `<tr>`;
+  daysHeader.forEach((dName, i) => {
+    thead1 += `<th colspan="2">${dName}<br><small style="font-weight:400;opacity:0.85;">${dates[i] || ""}</small></th>`;
+    thead2 += `<th class="sub-th">Plan</th><th class="sub-th">Actual</th>`;
+  });
+  thead1 += `<th colspan="4" style="background:#0f172a;">TOTAL</th></tr>`;
+  thead2 += `<th class="sub-th">Plan 90%</th><th class="sub-th">Plan 10%</th><th class="sub-th">Total Plan</th><th class="sub-th">Actual</th></tr>`;
+
+  let tbody = "";
+  fgData.rows.forEach(r => {
+    const trClass = r.isTotal ? `class="row-total"` : "";
+    let tds = `<td class="col-prod">${r.product || ""}</td><td class="col-proj">${r.project || ""}</td>`;
+    (r.days || []).forEach(pair => {
+      const actCls = getActualCellClass(pair.plan, pair.actual);
+      tds += `<td class="col-plan">${pair.plan || "-"}</td><td class="${actCls}">${pair.actual || "-"}</td>`;
+    });
+    const totActCls = getActualCellClass(r.totalPlan, r.totalActual);
+    tds += `<td class="col-plan">${r.planFixed || "-"}</td><td class="col-plan">${r.planUrgent || "-"}</td><td class="col-tot">${r.totalPlan || "-"}</td><td class="${totActCls}">${r.totalActual || "-"}</td>`;
+    tbody += `<tr ${trClass}>${tds}</tr>`;
+  });
+
+  box.innerHTML = `<table class="fg-table"><thead>${thead1}${thead2}</thead><tbody>${tbody}</tbody></table>`;
 }
 
 function updateMacroBannerUI(macroTask, macroStatus) {
@@ -479,6 +527,7 @@ async function loadFromServer(silent = false) {
       isSystemPaused = Boolean(data.paused);
       reports = data.reports;
       if (data.schedule) scheduleConfig = data.schedule;
+      if (data.outputAtFg) renderOutputAtFgTable(data.outputAtFg);
       updateMacroBannerUI(data.macroTask, data.macroStatus);
       setConnBadge(true, "Đã kết nối GAS");
       renderDashboard();
@@ -568,7 +617,8 @@ window.stopSingleReport = async function(reportId) {
     appendLog("Lỗi mở khóa thẻ: " + err.message, "Lỗi");
   }
 };
-// ==================== [HẾT JS 3] ===================================================================
+// ==================== [HẾT JS 3] =========================================================================
+
 // ==================== [JS 4: SỰ KIỆN NÚT BẤM, LỊCH HẸN GIỜ & KHỞI CHẠY] ====================
 window.addCustomDate = function() {
   if (selectedIndices.size === 0) { alert("Vui lòng tích chọn ít nhất 1 báo cáo!"); return; }

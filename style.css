@@ -281,7 +281,7 @@ input[type="date"]:focus, input[type="time"]:focus { border-color: var(--accent-
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 /* ==================== [HẾT CSS 2] ==================================================================== */
 
-/* ==================== [CSS 3: LƯỚI 7 BÁO CÁO, NHẬT KÝ BẰNG ĐÁY 2 CỘT & MOBILE] ==================== */
+/* ==================== [CSS 3: LƯỚI 7 BÁO CÁO, BẢNG OUTPUT AT FG & MOBILE] ==================== */
 .reports-grid {
   display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px;
 }
@@ -335,7 +335,7 @@ input[type="date"]:focus, input[type="time"]:focus { border-color: var(--accent-
 }
 @keyframes pulseFade { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
 
-/* Khung Nhật ký tự co giãn khớp chính xác đáy với cột bên trái */
+/* Khung Nhật ký tự co giãn khớp đáy cột trái */
 .log-table {
   display: flex; flex-direction: column; gap: 8px;
   flex: 1 1 0; min-height: 0; overflow-y: auto;
@@ -351,6 +351,26 @@ input[type="date"]:focus, input[type="time"]:focus { border-color: var(--accent-
   color: var(--accent-blue); display: flex; align-items: center; justify-content: center; font-size: 0.9rem; flex-shrink: 0;
 }
 .log-time { font-size: 0.74rem; color: var(--text-secondary); }
+
+/* Bảng OUTPUT AT FG chuẩn giao diện Excel (Phân biệt Plan vs Actual đạt/thiếu) */
+.fg-table-wrap { width: 100%; overflow-x: auto; border-radius: 14px; border: 1px solid #cbd5e1; }
+.fg-table { width: 100%; border-collapse: collapse; font-size: 0.76rem; white-space: nowrap; }
+.fg-table th, .fg-table td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: right; }
+.fg-table th { background: #1e293b; color: #ffffff; text-align: center; font-weight: 700; }
+.fg-table th.sub-th { background: #334155; font-size: 0.7rem; }
+.fg-table td.col-prod { text-align: left; font-weight: 700; background: #f1f5f9; color: #0f172a; }
+.fg-table td.col-proj { text-align: left; font-weight: 600; color: #1e293b; }
+.fg-table td.col-plan { color: #0f172a; background: #ffffff; }
+.fg-table td.col-tot { font-weight: 700; background: #eff6ff; color: #1d4ed8; }
+
+/* Màu Actual đạt Target (>= Plan) */
+.fg-table td.act-ok { color: #059669 !important; font-weight: 700; background: #ecfdf5 !important; }
+/* Màu Actual thấp hơn Target (< Plan) -> Đỏ nổi bật kể cả ở dòng TOTAL */
+.fg-table td.act-low { color: #dc2626 !important; font-weight: 800; background: #fee2e2 !important; }
+
+/* Dòng TOTAL dưới cùng */
+.fg-table tr.row-total td { background: #fef3c7; color: #78350f; font-weight: 800; border-top: 2px solid #f59e0b; }
+.fg-table tr.row-total td.col-tot { background: #fde68a; color: #1e3a8a; }
 
 /* ==================== [TỐI ƯU GIAO DIỆN ĐIỆN THOẠI (MOBILE)] ==================== */
 @media (max-width: 1150px) {
@@ -379,4 +399,4 @@ input[type="date"]:focus, input[type="time"]:focus { border-color: var(--accent-
   .btn { min-height: 40px; }
   .btn-xs { min-height: 34px; padding: 6px 12px; }
 }
-/* ==================== [HẾT CSS 3] ==================================================================== */
+/* ==================== [HẾT CSS 3] ============================================================= */

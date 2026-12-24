@@ -1,5 +1,5 @@
 // ==================== [JS 1: URL GAS, GIẢI THÍCH THẺ, TOAST & BỘ LỌC] ====================
-const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbzKCor6V8ANRfWb8fEoRq_qgEphIOyPSJ0MtIRo4DeAhBHL-Hw21sP-evO-E4-T0pqr/exec";
+const DEFAULT_GAS_URL ="https://script.google.com/macros/s/AKfycbzFeVoQQtVlYKHN9FJgcAoJi3oXEO13v1PvsZp-faHay0FpetAL1l8K9wf19rck7-9s/exec";
 let GAS_WEBAPP_URL = localStorage.getItem("saved_gas_webapp_url") || DEFAULT_GAS_URL;
 
 const REPORT_DESCRIPTIONS = {
@@ -208,16 +208,31 @@ function renderMultiFilter() {
 // ==================== [HẾT JS 1] ==========================================================
 
 
-// ==================== [JS 2: THEO DÕI TIẾN ĐỘ & THÔNG BÁO HOÀN TẤT] ====================
+// ==================== [JS 2: THEO DÕI TIẾN ĐỘ, TRẠNG THÁI PAUSED & THÔNG BÁO] ====================
 let prevStatusMap = {};
 let wasBusyPreviously = false;
+let isSystemPaused = false;
+
+function updatePauseButtonUI() {
+  const btn = document.getElementById("pauseToggleBtn");
+  if (!btn) return;
+  if (isSystemPaused) {
+    btn.style.background = "#059669";
+    btn.innerHTML = "▶️ Chạy lại hệ thống";
+  } else {
+    btn.style.background = "#e11d48";
+    btn.innerHTML = "🛑 Tạm dừng";
+  }
+}
 
 function renderDashboard() {
+  updatePauseButtonUI();
   const listEl = document.getElementById("reportList");
   listEl.innerHTML = "";
 
   let pendingCount = 0;
   let runningCount = 0;
+  let pausedCount = 0;
   let errorCount = 0;
   let customDateCount = 0;
   let activeWorkers = new Set();
@@ -228,7 +243,7 @@ function renderDashboard() {
       if (rep.status === "RUNNING") {
         appendLog(`🔄 Máy <b>${rep.workerPc || "PC"}</b> đang tải <b>${rep.id}.xlsx</b>...`, "Đang chạy");
       } else if (rep.status === "OK") {
-        appendLog(`✅ Máy <b>${rep.workerPc || "PC"}</b> đã ghi đè xong <b>${rep.id}.xlsx</b> vào OneDrive!`, "Hoàn tất");
+        appendLog(`✅ Đã hoàn tất / sẵn sàng <b>${rep.id}.xlsx</b>!`, "Hoàn tất");
       } else if (rep.status === "ERROR") {
         appendLog(`❌ Sự cố ở file <b>${rep.id}.xlsx</b>: ${rep.progressText || "Lỗi tải hoặc file đang mở"}`, "Sự cố");
       }
@@ -236,6 +251,7 @@ function renderDashboard() {
     prevStatusMap[rep.id] = rep.status;
 
     if (rep.status === "PENDING") pendingCount++;
+    if (rep.status === "PAUSED") pausedCount++;
     if (rep.status === "ERROR") errorCount++;
     if (rep.status === "RUNNING") {
       runningCount++;
@@ -248,6 +264,8 @@ function renderDashboard() {
     let cardClass = "rep-card";
     if (rep.status === "PENDING") {
       statusBadge = `<span class="tag-wait">⏳ Đang chờ PC nhận</span>`;
+    } else if (rep.status === "PAUSED") {
+      statusBadge = `<span class="tag-wait" style="color:#64748b;">⏸️ Đang tạm dừng</span>`;
     } else if (rep.status === "RUNNING") {
       statusBadge = `<span class="tag-running">🔄 Đang tải dữ liệu...</span>`;
       cardClass = "rep-card is-running";
@@ -263,15 +281,21 @@ function renderDashboard() {
       detailBanner = `<div class="progress-detail"><span>${rep.progressText || "Đang kết nối cổng BI xuất Excel..."}</span><span>⏳ Live</span></div>`;
     } else if (rep.status === "PENDING") {
       detailBanner = `<div class="progress-detail" style="background:#fef3c7; color:#92400e; border-left-color:#f59e0b;"><span>Đang đợi script Python trên máy công ty nhận lệnh (3s)...</span></div>`;
+    } else if (rep.status === "PAUSED") {
+      detailBanner = `<div class="progress-detail" style="background:#f1f5f9; color:#475569; border-left-color:#64748b;"><span>⏸️ Đã tạm dừng. Bấm <b>▶️ Chạy lại hệ thống</b> ở trên để tiếp tục.</span></div>`;
     } else if (rep.status === "ERROR") {
       detailBanner = `<div class="error-detail">⚠️ ${rep.progressText || "Lỗi tải dữ liệu hoặc file Excel đang mở trên máy!"}</div>`;
     }
 
     const dateHint = dCount > 0 ? `<span style="color:#2563eb; font-weight:600;">📅 ${dCount} khoảng ngày</span>` : `<span>Chế độ: <b>${rep.mode}</b></span>`;
+    const isBusy = rep.status === "RUNNING" || rep.status === "PENDING";
+
+    const actionBtnHtml = isBusy
+      ? `<button type="button" class="btn btn-xs" style="background:#ffe4e6; color:#be123c; border:1px solid #fda4af; font-weight:700;" onclick="event.stopPropagation(); stopSingleReport('${rep.id}')">✕ Mở khóa</button>`
+      : `<button type="button" class="btn btn-blue btn-xs" onclick="event.stopPropagation(); triggerSingleSync(${idx})">⚡ Sync ngay</button>`;
 
     const card = document.createElement("div");
     card.className = cardClass;
-    // Click vào thẻ báo cáo để xem giải thích chi tiết (trừ nút Sync ngay)
     card.onclick = () => showCardGuide(null, rep);
     card.innerHTML = `
       <div class="rep-top">
@@ -291,26 +315,22 @@ function renderDashboard() {
       ${detailBanner}
       <div class="rep-stats" style="background:transparent; border:none; padding:0;">
         ${dateHint}
-        <button class="btn btn-blue btn-xs" onclick="event.stopPropagation(); triggerSingleSync(${idx})" ${rep.status === "RUNNING" ? "disabled" : ""}>
-          ${rep.status === "RUNNING" ? "⏳ Đang tải..." : "⚡ Sync ngay"}
-        </button>
+        ${actionBtnHtml}
       </div>
     `;
     listEl.appendChild(card);
   });
 
-  // Cập nhật 5 Panel màu trên 1 hàng
-  const busyCount = pendingCount + runningCount;
+  const busyCount = pendingCount + runningCount + pausedCount;
   const readyCount = reports.length - busyCount - errorCount;
   const pct = reports.length > 0 ? Math.round((readyCount / reports.length) * 100) : 100;
 
-  // Bật thông báo nổi Toast khi vừa chuyển từ đang chạy sang hoàn tất toàn bộ
-  if (wasBusyPreviously && busyCount === 0) {
+  if (wasBusyPreviously && busyCount === 0 && !isSystemPaused) {
     if (errorCount === 0) {
-      showCompletionToast("🎉 Hoàn tất! Toàn bộ dữ liệu đã được đồng bộ lên OneDrive.");
-      appendLog("🎉 <b>HOÀN TẤT ĐỢT ĐỒNG BỘ:</b> Toàn bộ file đã được ghi đè thành công lên OneDrive!", "Hoàn tất 100%");
+      showCompletionToast("🎉 Hoàn tất! Toàn bộ dữ liệu đã sẵn sàng trên OneDrive.");
+      appendLog("🎉 <b>HOÀN TẤT ĐỢT ĐỒNG BỘ:</b> Toàn bộ file đã được cập nhật xong!", "Hoàn tất 100%");
     } else {
-      showCompletionToast(`⚠️ Đợt chạy kết thúc nhưng có ${errorCount} file báo lỗi. Hãy kiểm tra thẻ viền đỏ.`);
+      showCompletionToast(`⚠️ Đợt chạy kết thúc nhưng có ${errorCount} file báo lỗi.`);
     }
   }
   wasBusyPreviously = busyCount > 0;
@@ -319,13 +339,15 @@ function renderDashboard() {
   document.getElementById("progressBar").style.width = `${pct}%`;
   document.getElementById("radialRing").style.setProperty("--pct", pct);
   document.getElementById("radialPct").textContent = `${pct}%`;
-  document.getElementById("progressStatusPill").textContent = busyCount > 0 ? "⏳ Đang đồng bộ..." : (errorCount > 0 ? `⚠️ Có ${errorCount} file lỗi` : "✅ OneDrive đã hoàn tất");
+  document.getElementById("progressStatusPill").textContent = isSystemPaused ? "⏸️ Hệ thống đang tạm dừng" : (busyCount > 0 ? "⏳ Đang đồng bộ..." : (errorCount > 0 ? `⚠️ Có ${errorCount} file lỗi` : "✅ OneDrive đã hoàn tất"));
 
   document.getElementById("kpiCustomDates").innerHTML = `${customDateCount} <small>lệnh</small>`;
   document.getElementById("kpiPending").innerHTML = `${busyCount} <small>tác vụ</small>`;
 
   const sysEl = document.getElementById("kpiSystemState");
-  if (errorCount > 0) {
+  if (isSystemPaused) {
+    sysEl.textContent = "Đang tạm dừng";
+  } else if (errorCount > 0) {
     sysEl.textContent = `Có ${errorCount} file lỗi`;
   } else if (runningCount > 0) {
     sysEl.textContent = `Đang tải (${[...activeWorkers].join(", ") || "PC"})`;
@@ -385,11 +407,11 @@ function renderScheduleUI() {
   document.getElementById("kpiScheduleState").textContent = scheduleConfig.enabled ? `Bật (${times.length})` : "Đang tắt";
   document.getElementById("kpiNextRun").textContent = times.length > 0 ? times.join(", ") : "Chưa đặt giờ";
 }
-// ==================== [HẾT JS 2] =========================================================
+// ==================== [HẾT JS 2] ===================================================================
 
 
 
-// ==================== [JS 3: GIAO TIẾP APPS SCRIPT, THAO TÁC NHANH & MACRO EXCEL] ====================
+// ==================== [JS 3: KẾT NỐI APPS SCRIPT, BANNER MACRO & PAUSE/RESUME] ====================
 let prevMacroTask = "";
 
 function setConnBadge(isOk, text) {
@@ -399,7 +421,6 @@ function setConnBadge(isOk, text) {
   if (lbl) lbl.textContent = text;
 }
 
-// Cập nhật hộp trạng thái Macro trực tiếp & bật Toast thông báo khi chạy xong
 function updateMacroBannerUI(macroTask, macroStatus) {
   const banner = document.getElementById("macroLiveBanner");
   if (!banner) return;
@@ -411,7 +432,7 @@ function updateMacroBannerUI(macroTask, macroStatus) {
       appendLog(finalMsg, "Lỗi Macro");
     } else {
       showCompletionToast(`🎉 ${finalMsg}`);
-      appendLog(`✅ <b>${finalMsg}</b> trên file Daily_Report_ver 8.51.xlsm`, "Macro OK");
+      appendLog(`✅ <b>${finalMsg}</b>`, "Macro OK");
     }
   }
   prevMacroTask = macroTask || "";
@@ -433,7 +454,7 @@ function updateMacroBannerUI(macroTask, macroStatus) {
     banner.style.background = "#dbeafe";
     banner.style.borderColor = "#2563eb";
     banner.style.color = "#1e40af";
-    banner.textContent = macroStatus;
+    banner.textContent = macroStatus === "WAITING_SYNC" ? "⏳ Đang đợi tải xong 7 file rồi mới chạy Macro..." : macroStatus;
   } else {
     banner.style.background = "#d1fae5";
     banner.style.borderColor = "#10b981";
@@ -455,6 +476,7 @@ async function loadFromServer(silent = false) {
     const res = await fetch(`${GAS_WEBAPP_URL}?action=getQueue`, { redirect: "follow" });
     const data = await res.json();
     if (data.status === "success") {
+      isSystemPaused = Boolean(data.paused);
       reports = data.reports;
       if (data.schedule) scheduleConfig = data.schedule;
       updateMacroBannerUI(data.macroTask, data.macroStatus);
@@ -487,6 +509,7 @@ async function syncStateToServer(logMsg, badgeLabel = "Đã gửi lệnh", chain
     });
     const data = await res.json();
     if (data.status === "success") {
+      isSystemPaused = false;
       reports = data.reports;
       if (data.schedule) scheduleConfig = data.schedule;
       setConnBadge(true, "Đã kết nối GAS");
@@ -499,6 +522,54 @@ async function syncStateToServer(logMsg, badgeLabel = "Đã gửi lệnh", chain
   }
 }
 
+window.toggleSystemPause = async function() {
+  if (!GAS_WEBAPP_URL || GAS_WEBAPP_URL.includes("DÁN_MÃ")) { promptGasUrl(); return; }
+  const nextPausedState = !isSystemPaused;
+  setConnBadge(true, nextPausedState ? "Đang tạm dừng..." : "Đang kích hoạt chạy lại...");
+  try {
+    const res = await fetch(GAS_WEBAPP_URL, {
+      method: "POST",
+      redirect: "follow",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "togglePause", paused: nextPausedState })
+    });
+    const data = await res.json();
+    if (data.status === "success") {
+      isSystemPaused = Boolean(data.paused);
+      reports = data.reports;
+      renderDashboard();
+      if (isSystemPaused) {
+        appendLog("⏸️ Đã <b>TẠM DỪNG</b> hệ thống. Bấm nút <b>▶️ Chạy lại hệ thống</b> bất cứ lúc nào để tiếp tục.", "Tạm dừng");
+      } else {
+        appendLog("▶️ Đã <b>TIẾP TỤC CHẠY LẠI</b> các tác vụ đang chờ!", "Chạy lại");
+      }
+    }
+  } catch (err) {
+    appendLog("Lỗi chuyển trạng thái Tạm dừng/Chạy lại: " + err.message, "Lỗi");
+  }
+};
+
+window.stopSingleReport = async function(reportId) {
+  if (!GAS_WEBAPP_URL || GAS_WEBAPP_URL.includes("DÁN_MÃ")) { promptGasUrl(); return; }
+  try {
+    const res = await fetch(GAS_WEBAPP_URL, {
+      method: "POST",
+      redirect: "follow",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "cancelAll", targetId: reportId })
+    });
+    const data = await res.json();
+    if (data.status === "success") {
+      reports = data.reports;
+      renderDashboard();
+      appendLog(`🛑 Đã mở khóa thẻ <b>${reportId}.xlsx</b>.`, "Mở khóa");
+    }
+  } catch (err) {
+    appendLog("Lỗi mở khóa thẻ: " + err.message, "Lỗi");
+  }
+};
+// ==================== [HẾT JS 3] ===================================================================
+// ==================== [JS 4: SỰ KIỆN NÚT BẤM, LỊCH HẸN GIỜ & KHỞI CHẠY] ====================
 window.addCustomDate = function() {
   if (selectedIndices.size === 0) { alert("Vui lòng tích chọn ít nhất 1 báo cáo!"); return; }
   const dFrom = formatVNDate(document.getElementById("dateFrom").value);
@@ -628,7 +699,7 @@ window.triggerFullSyncAndMacros = async function() {
     r.lastSync = "Đang chờ PC...";
   });
   renderDashboard();
-  updateMacroBannerUI("BOTH", "⏳ Sẽ tự chạy GET_WIP & GET_DATA sau khi tải xong 7 file...");
+  updateMacroBannerUI("BOTH", "⏳ Đang đợi tải xong 7 file rồi mới chạy Macro...");
   syncStateToServer("🚀 Đã kích hoạt chu trình khép kín: <b>Tải 7 file → GET_WIP → GET_DATA</b>!", "Tự động hóa", "BOTH");
 };
 
@@ -639,4 +710,4 @@ document.getElementById("dateTo").value = todayISO;
 renderDashboard();
 loadFromServer();
 setInterval(() => loadFromServer(true), 3000);
-// ==================== [HẾT JS 3] =========================================================================
+// ==================== [HẾT JS 4] ===========================================================

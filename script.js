@@ -1,5 +1,5 @@
 // ==================== [JS 1: URL GAS, GIẢI THÍCH THẺ, TOAST & BỘ LỌC] ====================
-const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbxh5De3lzFeqULycdjT3t3Ar7sAj6QTD8piHoGvyw4FIi7GJuBo3CIkKx9R_uKQgJRs/exec";
+const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbzKCor6V8ANRfWb8fEoRq_qgEphIOyPSJ0MtIRo4DeAhBHL-Hw21sP-evO-E4-T0pqr/exec";
 let GAS_WEBAPP_URL = localStorage.getItem("saved_gas_webapp_url") || DEFAULT_GAS_URL;
 
 const REPORT_DESCRIPTIONS = {

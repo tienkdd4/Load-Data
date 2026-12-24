@@ -140,12 +140,18 @@ body {
 .radial-ring span { position: relative; font-size: 0.72rem; font-weight: 800; color: #ffffff; }
 /* ==================== [HẾT CSS 1] ============================================================ */
 
-/* ==================== [CSS 2: KHUNG TRẮNG, HOVER, MODAL & TOAST] ==================== */
+/* ==================== [CSS 2: KHUNG TRẮNG 2 CỘT ĐỀU NHAU, HOVER, MODAL & TOAST] ==================== */
 .workspace-grid {
-  display: grid; grid-template-columns: 360px 1fr; gap: 20px; align-items: start;
+  display: grid; grid-template-columns: 360px 1fr; gap: 20px; align-items: stretch;
 }
 
-.left-stack { display: flex; flex-direction: column; gap: 20px; }
+.left-stack, .right-stack {
+  display: flex; flex-direction: column; gap: 20px;
+}
+
+.log-panel-stretch {
+  flex: 1; display: flex; flex-direction: column;
+}
 
 .white-panel {
   background: var(--card-surface);
@@ -155,7 +161,6 @@ body {
   transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
 }
 
-/* Hiệu ứng khi rê chuột vào từng khung lớn */
 .hover-panel:hover {
   border-color: #93c5fd;
   box-shadow: 0 18px 36px -8px rgba(37, 99, 235, 0.14), 0 6px 14px -2px rgba(15, 23, 42, 0.06);
@@ -208,7 +213,6 @@ input[type="date"]:focus, input[type="time"]:focus { border-color: var(--accent-
 .multi-option:hover { background: #eff6ff; }
 .multi-option input[type="checkbox"] { accent-color: var(--accent-blue); width: 16px; height: 16px; cursor: pointer; }
 
-/* Nút bấm */
 .btn {
   border: none; border-radius: 12px; padding: 10px 14px; font-size: 0.84rem; font-weight: 600;
   cursor: pointer; transition: 0.2s; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
@@ -246,7 +250,6 @@ input[type="date"]:focus, input[type="time"]:focus { border-color: var(--accent-
 .schedule-add-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
 .schedule-note { font-size: 0.74rem; color: var(--text-secondary); margin-top: 10px; line-height: 1.4; }
 
-/* Cửa sổ Modal giải thích thẻ */
 .modal-backdrop {
   display: none; position: fixed; inset: 0; z-index: 100;
   background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(4px);
@@ -263,7 +266,6 @@ input[type="date"]:focus, input[type="time"]:focus { border-color: var(--accent-
 .modal-body { font-size: 0.88rem; color: #334155; line-height: 1.55; }
 .modal-foot { margin-top: 16px; display: flex; justify-content: flex-end; }
 
-/* Thông báo nổi Toast hoàn tất */
 .toast-container {
   position: fixed; top: 18px; right: 18px; z-index: 120;
   display: flex; flex-direction: column; gap: 10px; max-width: 360px; width: calc(100% - 36px);
@@ -277,9 +279,9 @@ input[type="date"]:focus, input[type="time"]:focus { border-color: var(--accent-
 }
 @keyframes slideInRight { from { transform: translateX(40px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-/* ==================== [HẾT CSS 2] ==================================================== */
+/* ==================== [HẾT CSS 2] ==================================================================== */
 
-/* ==================== [CSS 3: LƯỚI 7 BÁO CÁO, NHẬT KÝ & MOBILE] ==================== */
+/* ==================== [CSS 3: LƯỚI 7 BÁO CÁO, NHẬT KÝ BẰNG ĐÁY 2 CỘT & MOBILE] ==================== */
 .reports-grid {
   display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px;
 }
@@ -333,12 +335,15 @@ input[type="date"]:focus, input[type="time"]:focus { border-color: var(--accent-
 }
 @keyframes pulseFade { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
 
-/* Nhật ký thực thi */
-.log-table { display: flex; flex-direction: column; gap: 8px; max-height: 220px; overflow-y: auto; }
+/* Khung Nhật ký tự co giãn khớp chính xác đáy với cột bên trái */
+.log-table {
+  display: flex; flex-direction: column; gap: 8px;
+  flex: 1 1 0; min-height: 0; overflow-y: auto;
+}
 .log-row {
   display: flex; justify-content: space-between; align-items: center; gap: 10px;
   background: #f8fafc; border: 1px solid #e2e8f0;
-  padding: 10px 14px; border-radius: 14px; font-size: 0.82rem;
+  padding: 10px 14px; border-radius: 14px; font-size: 0.82rem; flex-shrink: 0;
 }
 .log-left { display: flex; align-items: center; gap: 10px; }
 .log-icon {
@@ -353,6 +358,7 @@ input[type="date"]:focus, input[type="time"]:focus { border-color: var(--accent-
 }
 @media (max-width: 960px) {
   .workspace-grid { grid-template-columns: 1fr; }
+  .log-table { flex: none; height: 240px; }
 }
 @media (max-width: 680px) {
   body { padding: 10px; }
@@ -363,7 +369,6 @@ input[type="date"]:focus, input[type="time"]:focus { border-color: var(--accent-
   .path-chip { width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .status-chip { flex: 1; justify-content: center; }
 
-  /* Trên điện thoại xếp 2 thẻ KPI mỗi hàng, thẻ thứ 5 giãn ngang trọn hàng */
   .five-panel-row { grid-template-columns: repeat(2, 1fr); gap: 10px; }
   .five-panel-row .kpi-card:last-child { grid-column: 1 / -1; }
   .kpi-card { padding: 14px; border-radius: 16px; }
@@ -374,4 +379,4 @@ input[type="date"]:focus, input[type="time"]:focus { border-color: var(--accent-
   .btn { min-height: 40px; }
   .btn-xs { min-height: 34px; padding: 6px 12px; }
 }
-/* ==================== [HẾT CSS 3] ==================================================== */
+/* ==================== [HẾT CSS 3] ==================================================================== */

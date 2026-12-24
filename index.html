@@ -119,11 +119,9 @@
     </div>
   </section>
 <!-- ==================== [HẾT HTML 1] ====================================================== -->
-
-
-<!-- ==================== [HTML 2: KHU VỰC ĐIỀU KHIỂN, 7 BÁO CÁO & NHẬT KÝ] ==================== -->
+<!-- ==================== [HTML 2: BỐ CỤC 2 CỘT CÂN ĐỐI - NHẬT KÝ NẰM DƯỚI 7 FILE] ==================== -->
   <section class="workspace-grid" id="sec-control">
-    <!-- Cột trái: Đặt lệnh & Lịch tự động -->
+    <!-- CỘT TRÁI: Đặt lệnh, Macro Excel & Lịch tự động -->
     <div class="left-stack">
       <div class="white-panel hover-panel">
         <div class="panel-head">
@@ -161,21 +159,36 @@
           </div>
         </div>
 
-        <button class="btn btn-blue btn-full" onclick="addCustomDate()">+ Gửi lệnh & Thêm ngày cho báo cáo đã chọn</button>
+        <button type="button" class="btn btn-blue btn-full" onclick="addCustomDate()">+ Gửi lệnh & Thêm ngày cho báo cáo đã chọn</button>
 
         <div class="quick-actions">
           <label>Thao tác nhanh:</label>
           <div class="quick-btns">
-            <button class="btn btn-soft btn-xs" onclick="quickSetToday()">Sync Hôm nay</button>
-            <button class="btn btn-soft btn-xs" onclick="quickSetThisWeek()">Sync Tuần này</button>
-            <button class="btn btn-soft btn-xs" onclick="quickSyncSnapshots()">Làm mới Tồn kho / WIP</button>
+            <button type="button" class="btn btn-soft btn-xs" onclick="quickSetToday()">Sync Hôm nay</button>
+            <button type="button" class="btn btn-soft btn-xs" onclick="quickSetThisWeek()">Sync Tuần này</button>
+            <button type="button" class="btn btn-soft btn-xs" onclick="quickSyncSnapshots()">Làm mới Tồn kho / WIP</button>
+          </div>
+        </div>
+
+        <!-- Khu vực điều khiển 2 nút Macro trên file Daily_Report_ver 8.51.xlsm -->
+        <div class="quick-actions">
+          <label>Macro file <b>Daily_Report_ver 8.51.xlsm</b>:</label>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px;">
+            <button type="button" class="btn btn-blue btn-sm" onclick="triggerExcelMacro('GET_WIP')">🔵 GET_WIP</button>
+            <button type="button" class="btn btn-sm" style="background: #059669; color: #ffffff;" onclick="triggerExcelMacro('GET_DATA')">🟢 GET_DATA</button>
+          </div>
+          <button type="button" class="btn btn-soft btn-full btn-sm" style="margin-top: 8px; color: #0f172a; font-weight: 700;" onclick="triggerFullSyncAndMacros()">
+            🚀 Tải 7 file + Tự chạy GET_WIP & GET_DATA
+          </button>
+          <div id="macroLiveBanner" style="margin-top: 8px; padding: 8px 11px; border-radius: 10px; background: #f1f5f9; border: 1px solid #cbd5e1; font-size: 0.76rem; color: #334155; font-weight: 600;">
+            ⚪ Trạng thái Macro: Sẵn sàng
           </div>
         </div>
 
         <div class="queue-box">
           <div class="queue-head">
             <label>Hàng đợi khoảng ngày (Custom Dates):</label>
-            <button class="link-pink" onclick="clearAllCustomDates()">Xóa hết ngày</button>
+            <button type="button" class="link-pink" onclick="clearAllCustomDates()">Xóa hết ngày</button>
           </div>
           <div class="date-tags" id="dateTags"></div>
         </div>
@@ -193,7 +206,7 @@
 
         <div class="schedule-add-row">
           <input type="time" id="newScheduleTime" value="07:30" />
-          <button class="btn btn-blue btn-sm" onclick="addScheduleTime()">+ Thêm giờ</button>
+          <button type="button" class="btn btn-blue btn-sm" onclick="addScheduleTime()">+ Thêm giờ</button>
         </div>
 
         <div class="date-tags" id="scheduleTags"></div>
@@ -203,26 +216,28 @@
       </div>
     </div>
 
-    <!-- Cột phải: Trạng thái 7 file Excel trên OneDrive -->
-    <div class="white-panel hover-panel" id="sec-reports">
-      <div class="panel-head">
-        <h2>📊 Trạng thái 7 file Excel trên OneDrive</h2>
-        <span class="sub-hint">Chạm vào thẻ để xem giải thích</span>
+    <!-- CỘT PHẢI: Xếp dọc 7 file Excel ở trên + Nhật ký tự co giãn lấp đầy khoảng trống ở dưới -->
+    <div class="right-stack">
+      <div class="white-panel hover-panel" id="sec-reports">
+        <div class="panel-head">
+          <h2>📊 Trạng thái 7 file Excel trên OneDrive</h2>
+          <span class="sub-hint">Chạm vào thẻ để xem giải thích</span>
+        </div>
+        <div class="reports-grid" id="reportList"></div>
       </div>
-      <div class="reports-grid" id="reportList"></div>
-    </div>
-  </section>
 
-  <!-- Khung dưới cùng: Nhật ký thực thi -->
-  <section class="white-panel hover-panel" id="sec-logs">
-    <div class="panel-head">
-      <h2>🧾 Nhật ký thực thi & Lịch sử lệnh</h2>
-      <button class="btn btn-soft btn-xs" onclick="document.getElementById('logBox').innerHTML=''">Xóa nhật ký</button>
+      <div class="white-panel hover-panel log-panel-stretch" id="sec-logs">
+        <div class="panel-head">
+          <h2>🧾 Nhật ký thực thi & Xác nhận từ Excel</h2>
+          <button type="button" class="btn btn-soft btn-xs" onclick="document.getElementById('logBox').innerHTML=''">Xóa nhật ký</button>
+        </div>
+        <div class="log-table" id="logBox"></div>
+      </div>
     </div>
-    <div class="log-table" id="logBox"></div>
   </section>
 </div>
-<!-- ==================== [HẾT HTML 2] ========================================================= -->
+<!-- ==================== [HẾT HTML 2] ==================================================================== -->
+
 
     <script src='https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js'></script>
 <script src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'></script><script  src="./script.js"></script>

@@ -373,7 +373,238 @@ input[type="date"]:focus, input[type="time"]:focus { border-color: var(--accent-
 .fg-table tr.row-total td.col-tot { background: #fde68a; color: #1e3a8a; }
 
 /* ==================== [TỐI ƯU GIAO DIỆN ĐIỆN THOẠI (MOBILE)] ==================== */
-@media (max-width: 1150px) {
+@media (max-width: 1150px) {<!-- ==================== [HTML 1: TOAST HOÀN TẤT, HEADER & 5 PANEL MÀU] ==================== -->
+<div id="toastContainer" class="toast-container"></div>
+
+<div id="infoModal" class="modal-backdrop" onclick="closeInfoModal(event)">
+  <div class="modal-card" onclick="event.stopPropagation()">
+    <div class="modal-head">
+      <h3 id="modalTitle">Chi tiết thẻ thông tin</h3>
+      <button class="modal-close" onclick="closeInfoModal()">×</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-foot">
+      <button class="btn btn-blue btn-sm" onclick="closeInfoModal()">Đã hiểu</button>
+    </div>
+  </div>
+</div>
+
+<div class="app-container">
+  <header class="top-header" id="sec-kpi">
+    <div class="hero-title-block">
+      <div class="eyebrow">BI ONEDRIVE AUTOMATION • <span id="lastClock">--:--:--</span></div>
+      <h1>Trung tâm điều khiển đồng bộ dữ liệu</h1>
+      <p class="hero-sub">Chọn 1, nhiều hoặc tất cả báo cáo để kéo bù dữ liệu và cài đặt lịch chạy tự động.</p>
+    </div>
+
+    <div class="header-controls">
+      <div class="path-chip" title="Thư mục đích OneDrive">
+        📁 <code>...\Morning report\load data</code>
+      </div>
+      <button class="status-chip" id="connBtn" onclick="promptGasUrl()" title="Bấm để dán hoặc đổi link Web App Google Apps Script">
+        <span class="dot-live" id="liveDot"></span>
+        <span id="connStatus">Kiểm tra kết nối...</span>
+        <span style="opacity:0.6">⚙️</span>
+      </button>
+      <button type="button" class="btn btn-white btn-sm" onclick="loadFromServer(false)">↻ Làm mới</button>
+      <button type="button" id="pauseToggleBtn" class="btn btn-sm" style="background:#e11d48; color:#fff;" onclick="toggleSystemPause()">🛑 Tạm dừng</button>
+      <button type="button" class="btn btn-blue btn-sm" onclick="triggerSyncAll()">⚡ Full Sync (7)</button>
+    </div>
+  </header>
+
+  <section class="five-panel-row">
+    <div class="kpi-card card-cyan clickable-card" onclick="showCardGuide('total')">
+      <div class="kpi-top-row">
+        <div class="kpi-icon-box">📊</div>
+        <span class="info-hint">?</span>
+      </div>
+      <div class="kpi-label">Tổng báo cáo quản lý</div>
+      <div class="kpi-value">7 <small>files</small></div>
+      <div class="kpi-pill">↑ Tự động • 3 chế độ</div>
+    </div>
+
+    <div class="kpi-card card-blue clickable-card" onclick="showCardGuide('dates')">
+      <div class="kpi-top-row">
+        <div class="kpi-icon-box">📅</div>
+        <span class="info-hint">?</span>
+      </div>
+      <div class="kpi-label">Khoảng ngày đang chờ</div>
+      <div class="kpi-value" id="kpiCustomDates">0 <small>lệnh</small></div>
+      <div class="kpi-pill">Kéo bù dữ liệu</div>
+    </div>
+
+    <div class="kpi-card card-pink clickable-card" onclick="showCardGuide('queue')">
+      <div class="kpi-top-row">
+        <div class="kpi-icon-box">⏳</div>
+        <span class="info-hint">?</span>
+      </div>
+      <div class="kpi-label">Hàng đợi chờ Python</div>
+      <div class="kpi-value" id="kpiPending">0 <small>tác vụ</small></div>
+      <div class="kpi-pill" id="kpiSystemState">Sẵn sàng nhận lệnh</div>
+    </div>
+
+    <div class="kpi-card card-purple clickable-card" onclick="showCardGuide('schedule')">
+      <div class="kpi-top-row">
+        <div class="kpi-icon-box">⏰</div>
+        <span class="info-hint">?</span>
+      </div>
+      <div class="kpi-label">Lịch chạy tự động</div>
+      <div class="kpi-value" id="kpiScheduleState">Bật (2)</div>
+      <div class="kpi-pill" id="kpiNextRun">07:30, 13:30</div>
+    </div>
+
+    <div class="kpi-card card-amber clickable-card" onclick="showCardGuide('progress')">
+      <div class="progress-top">
+        <div>
+          <div class="kpi-label">Tiến độ đồng bộ</div>
+          <div class="kpi-value" id="kpiReadyText">7 / 7</div>
+        </div>
+        <div class="radial-ring" id="radialRing" style="--pct: 100">
+          <span id="radialPct">100%</span>
+        </div>
+      </div>
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="progressBar" style="width: 100%"></div>
+      </div>
+      <div class="kpi-pill" id="progressStatusPill" style="margin-top:8px;">
+        ✅ OneDrive đã hoàn tất
+      </div>
+    </div>
+  </section>
+<!-- ==================== [HẾT HTML 1] ====================================================== -->
+
+
+
+<!-- ==================== [HTML 2: BỐ CỤC 2 CỘT, BẢNG OUTPUT AT FG & NHẬT KÝ] ==================== -->
+  <section class="workspace-grid" id="sec-control">
+    <!-- CỘT TRÁI: Đặt lệnh, Macro Excel & Lịch tự động -->
+    <div class="left-stack">
+      <div class="white-panel hover-panel">
+        <div class="panel-head">
+          <h2>🚀 Đặt lệnh đồng bộ / Kéo bù</h2>
+          <span class="badge-blue" id="selectedCountBadge">Đã chọn: 7/7</span>
+        </div>
+
+        <div class="form-group">
+          <div class="filter-label-row">
+            <label>Chọn báo cáo (1, nhiều hoặc tất cả):</label>
+            <div class="filter-quick-links">
+              <button type="button" class="link-blue" onclick="selectAllReports(true)">Tất cả</button>
+              <span>•</span>
+              <button type="button" class="link-pink" onclick="selectAllReports(false)">Bỏ chọn</button>
+            </div>
+          </div>
+
+          <div class="multi-select-box" id="multiSelectBox">
+            <button type="button" class="multi-trigger" onclick="toggleMultiDropdown()">
+              <span id="multiTriggerText">⚡ Tất cả 7 báo cáo (Full Sync)</span>
+              <span>▾</span>
+            </button>
+            <div class="multi-dropdown" id="multiDropdown"></div>
+          </div>
+        </div>
+
+        <div class="date-row">
+          <div class="form-group">
+            <label>Từ ngày (Date From)</label>
+            <input type="date" id="dateFrom" />
+          </div>
+          <div class="form-group">
+            <label>Đến ngày (Date To)</label>
+            <input type="date" id="dateTo" />
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-blue btn-full" onclick="addCustomDate()">+ Gửi lệnh & Thêm ngày cho báo cáo đã chọn</button>
+
+        <div class="quick-actions">
+          <label>Thao tác nhanh:</label>
+          <div class="quick-btns">
+            <button type="button" class="btn btn-soft btn-xs" onclick="quickSetToday()">Sync Hôm nay</button>
+            <button type="button" class="btn btn-soft btn-xs" onclick="quickSetThisWeek()">Sync Tuần này</button>
+            <button type="button" class="btn btn-soft btn-xs" onclick="quickSyncSnapshots()">Làm mới Tồn kho / WIP</button>
+          </div>
+        </div>
+
+        <div class="quick-actions">
+          <label>Macro file <b>Daily_Report_ver 8.51.xlsm</b>:</label>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px;">
+            <button type="button" class="btn btn-blue btn-sm" onclick="triggerExcelMacro('GET_WIP')">🔵 GET_WIP</button>
+            <button type="button" class="btn btn-sm" style="background: #059669; color: #ffffff;" onclick="triggerExcelMacro('GET_DATA')">🟢 GET_DATA</button>
+          </div>
+          <button type="button" class="btn btn-soft btn-full btn-sm" style="margin-top: 8px; color: #0f172a; font-weight: 700;" onclick="triggerFullSyncAndMacros()">
+            🚀 Tải 7 file + Tự chạy GET_WIP & GET_DATA
+          </button>
+          <div id="macroLiveBanner" style="margin-top: 8px; padding: 8px 11px; border-radius: 10px; background: #f1f5f9; border: 1px solid #cbd5e1; font-size: 0.76rem; color: #334155; font-weight: 600;">
+            ⚪ Trạng thái Macro: Sẵn sàng
+          </div>
+        </div>
+
+        <div class="queue-box">
+          <div class="queue-head">
+            <label>Hàng đợi khoảng ngày (Custom Dates):</label>
+            <button type="button" class="link-pink" onclick="clearAllCustomDates()">Xóa hết ngày</button>
+          </div>
+          <div class="date-tags" id="dateTags"></div>
+        </div>
+      </div>
+
+      <div class="white-panel hover-panel">
+        <div class="panel-head">
+          <h2>⏰ Lịch đồng bộ tự động</h2>
+          <label class="switch-wrap">
+            <input type="checkbox" id="scheduleEnabled" checked onchange="saveScheduleToServer()" />
+            <span id="scheduleToggleText">Đang BẬT</span>
+          </label>
+        </div>
+
+        <div class="schedule-add-row">
+          <input type="time" id="newScheduleTime" value="07:30" />
+          <button type="button" class="btn btn-blue btn-sm" onclick="addScheduleTime()">+ Thêm giờ</button>
+        </div>
+
+        <div class="date-tags" id="scheduleTags"></div>
+        <div class="schedule-note">
+          * Python trên máy công ty sẽ tự động chạy <b>Full Sync (7 file)</b> đúng vào các khung giờ cài đặt ở trên.
+        </div>
+      </div>
+    </div>
+
+    <!-- CỘT PHẢI: 7 file Excel + Nhật ký thực thi -->
+    <div class="right-stack">
+      <div class="white-panel hover-panel" id="sec-reports">
+        <div class="panel-head">
+          <h2>📊 Trạng thái 7 file Excel trên OneDrive</h2>
+          <span class="sub-hint">Chạm vào thẻ để xem giải thích</span>
+        </div>
+        <div class="reports-grid" id="reportList"></div>
+      </div>
+
+      <div class="white-panel hover-panel log-panel-stretch" id="sec-logs">
+        <div class="panel-head">
+          <h2>🧾 Nhật ký thực thi & Xác nhận từ Excel</h2>
+          <button type="button" class="btn btn-soft btn-xs" onclick="document.getElementById('logBox').innerHTML=''">Xóa nhật ký</button>
+        </div>
+        <div class="log-table" id="logBox"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- KHUNG DƯỚI CÙNG: BẢNG OUTPUT AT FG (ĐỌC TRỰC TIẾP TỪ SHEET RESULT WEEKLY) -->
+  <section class="white-panel hover-panel" id="sec-output-fg">
+    <div class="panel-head">
+      <h2>📈 OUTPUT AT FG (Sheet: RESULT WEEKLY)</h2>
+      <span class="badge-blue" id="outputFgTimeBadge">Chờ chạy GET_DATA để cập nhật</span>
+    </div>
+    <div class="fg-table-wrap" id="outputFgContainer">
+      <div style="font-size:0.84rem; color:#64748b; padding:12px 0;">
+        Chưa có dữ liệu. Hãy bấm <b>🟢 GET_DATA</b> (hoặc <b>🚀 Tải 7 file + Tự chạy GET_WIP & GET_DATA</b>) để Python tự động đọc bảng <b>OUTPUT AT FG</b> từ Excel hiển thị lên đây.
+      </div>
+    </div>
+  </section>
+</div>
+<!-- ==================== [HẾT HTML 2] ==================================================================== -->
+
   .five-panel-row { grid-template-columns: repeat(3, 1fr); }
 }
 @media (max-width: 960px) {

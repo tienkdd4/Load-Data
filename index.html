@@ -13,10 +13,8 @@
 </head>
 <body>
   <!-- ==================== [HTML 1: TOAST HOÀN TẤT, HEADER & 5 PANEL MÀU] ==================== -->
-<!-- Hộp thông báo nổi khi đồng bộ hoàn tất -->
 <div id="toastContainer" class="toast-container"></div>
 
-<!-- Cửa sổ giải thích chi tiết khi click vào thẻ -->
 <div id="infoModal" class="modal-backdrop" onclick="closeInfoModal(event)">
   <div class="modal-card" onclick="event.stopPropagation()">
     <div class="modal-head">
@@ -31,7 +29,6 @@
 </div>
 
 <div class="app-container">
-  <!-- Thanh Header trên cùng -->
   <header class="top-header" id="sec-kpi">
     <div class="hero-title-block">
       <div class="eyebrow">BI ONEDRIVE AUTOMATION • <span id="lastClock">--:--:--</span></div>
@@ -48,14 +45,13 @@
         <span id="connStatus">Kiểm tra kết nối...</span>
         <span style="opacity:0.6">⚙️</span>
       </button>
-      <button class="btn btn-white btn-sm" onclick="loadFromServer(false)">↻ Làm mới</button>
-      <button class="btn btn-blue btn-sm" onclick="triggerSyncAll()">⚡ Full Sync (7)</button>
+      <button type="button" class="btn btn-white btn-sm" onclick="loadFromServer(false)">↻ Làm mới</button>
+      <button type="button" id="pauseToggleBtn" class="btn btn-sm" style="background:#e11d48; color:#fff;" onclick="toggleSystemPause()">🛑 Tạm dừng</button>
+      <button type="button" class="btn btn-blue btn-sm" onclick="triggerSyncAll()">⚡ Full Sync (7)</button>
     </div>
   </header>
 
-  <!-- 5 PANEL MÀU SẮP XẾP TRÊN 1 HÀNG NGANG (Bấm vào từng thẻ để xem giải thích) -->
   <section class="five-panel-row">
-    <!-- Panel 1: Xanh ngọc -->
     <div class="kpi-card card-cyan clickable-card" onclick="showCardGuide('total')">
       <div class="kpi-top-row">
         <div class="kpi-icon-box">📊</div>
@@ -66,7 +62,6 @@
       <div class="kpi-pill">↑ Tự động • 3 chế độ</div>
     </div>
 
-    <!-- Panel 2: Xanh dương -->
     <div class="kpi-card card-blue clickable-card" onclick="showCardGuide('dates')">
       <div class="kpi-top-row">
         <div class="kpi-icon-box">📅</div>
@@ -77,7 +72,6 @@
       <div class="kpi-pill">Kéo bù dữ liệu</div>
     </div>
 
-    <!-- Panel 3: Hồng đỏ -->
     <div class="kpi-card card-pink clickable-card" onclick="showCardGuide('queue')">
       <div class="kpi-top-row">
         <div class="kpi-icon-box">⏳</div>
@@ -88,7 +82,6 @@
       <div class="kpi-pill" id="kpiSystemState">Sẵn sàng nhận lệnh</div>
     </div>
 
-    <!-- Panel 4: Tím -->
     <div class="kpi-card card-purple clickable-card" onclick="showCardGuide('schedule')">
       <div class="kpi-top-row">
         <div class="kpi-icon-box">⏰</div>
@@ -99,7 +92,6 @@
       <div class="kpi-pill" id="kpiNextRun">07:30, 13:30</div>
     </div>
 
-    <!-- Panel 5: Cam Hổ Phách (Thay thế nền trắng cũ) -->
     <div class="kpi-card card-amber clickable-card" onclick="showCardGuide('progress')">
       <div class="progress-top">
         <div>
@@ -119,6 +111,9 @@
     </div>
   </section>
 <!-- ==================== [HẾT HTML 1] ====================================================== -->
+
+
+
 <!-- ==================== [HTML 2: BỐ CỤC 2 CỘT CÂN ĐỐI - NHẬT KÝ NẰM DƯỚI 7 FILE] ==================== -->
   <section class="workspace-grid" id="sec-control">
     <!-- CỘT TRÁI: Đặt lệnh, Macro Excel & Lịch tự động -->
@@ -237,7 +232,6 @@
   </section>
 </div>
 <!-- ==================== [HẾT HTML 2] ==================================================================== -->
-
 
     <script src='https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js'></script>
 <script src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'></script><script  src="./script.js"></script>

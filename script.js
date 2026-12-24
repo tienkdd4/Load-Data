@@ -1,5 +1,5 @@
 // ==================== [JS 1: URL GAS, GIẢI THÍCH THẺ, TOAST & BỘ LỌC] ====================
-const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbyNMDQN-R9_5-faehB406FDLOI6MusHi-HMU2-bUNH2E5fdCOEa_k-Estl_qilIGmHV/exec";
+const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbxh5De3lzFeqULycdjT3t3Ar7sAj6QTD8piHoGvyw4FIi7GJuBo3CIkKx9R_uKQgJRs/exec";
 let GAS_WEBAPP_URL = localStorage.getItem("saved_gas_webapp_url") || DEFAULT_GAS_URL;
 
 const REPORT_DESCRIPTIONS = {
@@ -389,12 +389,57 @@ function renderScheduleUI() {
 
 
 
-// ==================== [JS 3: GIAO TIẾP APPS SCRIPT & ĐIỀU KHIỂN] ====================
+// ==================== [JS 3: GIAO TIẾP APPS SCRIPT, THAO TÁC NHANH & MACRO EXCEL] ====================
+let prevMacroTask = "";
+
 function setConnBadge(isOk, text) {
   const dot = document.getElementById("liveDot");
   const lbl = document.getElementById("connStatus");
-  dot.className = isOk ? "dot-live" : "dot-err";
-  lbl.textContent = text;
+  if (dot) dot.className = isOk ? "dot-live" : "dot-err";
+  if (lbl) lbl.textContent = text;
+}
+
+// Cập nhật hộp trạng thái Macro trực tiếp & bật Toast thông báo khi chạy xong
+function updateMacroBannerUI(macroTask, macroStatus) {
+  const banner = document.getElementById("macroLiveBanner");
+  if (!banner) return;
+
+  if (prevMacroTask && !macroTask) {
+    const finalMsg = macroStatus || "Đã chạy xong Macro Excel!";
+    if (finalMsg.includes("Lỗi") || finalMsg.includes("⚠️")) {
+      showCompletionToast(finalMsg);
+      appendLog(finalMsg, "Lỗi Macro");
+    } else {
+      showCompletionToast(`🎉 ${finalMsg}`);
+      appendLog(`✅ <b>${finalMsg}</b> trên file Daily_Report_ver 8.51.xlsm`, "Macro OK");
+    }
+  }
+  prevMacroTask = macroTask || "";
+
+  if (!macroStatus) {
+    banner.style.background = "#f1f5f9";
+    banner.style.borderColor = "#cbd5e1";
+    banner.style.color = "#334155";
+    banner.textContent = "⚪ Trạng thái Macro: Sẵn sàng";
+    return;
+  }
+
+  if (macroStatus.includes("Lỗi") || macroStatus.includes("⚠️")) {
+    banner.style.background = "#ffe4e6";
+    banner.style.borderColor = "#f43f5e";
+    banner.style.color = "#be123c";
+    banner.textContent = macroStatus;
+  } else if (macroTask) {
+    banner.style.background = "#dbeafe";
+    banner.style.borderColor = "#2563eb";
+    banner.style.color = "#1e40af";
+    banner.textContent = macroStatus;
+  } else {
+    banner.style.background = "#d1fae5";
+    banner.style.borderColor = "#10b981";
+    banner.style.color = "#065f46";
+    banner.textContent = macroStatus;
+  }
 }
 
 async function loadFromServer(silent = false) {
@@ -412,6 +457,7 @@ async function loadFromServer(silent = false) {
     if (data.status === "success") {
       reports = data.reports;
       if (data.schedule) scheduleConfig = data.schedule;
+      updateMacroBannerUI(data.macroTask, data.macroStatus);
       setConnBadge(true, "Đã kết nối GAS");
       renderDashboard();
       if (!silent) appendLog("Đã tải trạng thái mới nhất từ Google Apps Script.", "Đồng bộ");
@@ -423,18 +469,21 @@ async function loadFromServer(silent = false) {
   }
 }
 
-async function syncStateToServer(logMsg, badgeLabel = "Đã gửi lệnh") {
+async function syncStateToServer(logMsg, badgeLabel = "Đã gửi lệnh", chainMacroName = "") {
   if (!GAS_WEBAPP_URL || GAS_WEBAPP_URL.includes("DÁN_MÃ")) {
     promptGasUrl();
     return;
   }
   setConnBadge(true, "Đang gửi lệnh...");
   try {
+    const payload = { action: "saveFromWeb", reports: reports, schedule: scheduleConfig };
+    if (chainMacroName) payload.chainMacro = chainMacroName;
+
     const res = await fetch(GAS_WEBAPP_URL, {
       method: "POST",
       redirect: "follow",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ action: "saveFromWeb", reports: reports, schedule: scheduleConfig })
+      body: JSON.stringify(payload)
     });
     const data = await res.json();
     if (data.status === "success") {
@@ -450,7 +499,7 @@ async function syncStateToServer(logMsg, badgeLabel = "Đã gửi lệnh") {
   }
 }
 
-function addCustomDate() {
+window.addCustomDate = function() {
   if (selectedIndices.size === 0) { alert("Vui lòng tích chọn ít nhất 1 báo cáo!"); return; }
   const dFrom = formatVNDate(document.getElementById("dateFrom").value);
   const dTo = formatVNDate(document.getElementById("dateTo").value) || dFrom;
@@ -470,21 +519,21 @@ function addCustomDate() {
 
   renderDashboard();
   syncStateToServer(`Gửi lệnh chạy cho ${selectedIndices.size} báo cáo (${targetNames.join(", ")}).`);
-}
+};
 
-function removeCustomDate(repIdx, dateIdx) {
+window.removeCustomDate = function(repIdx, dateIdx) {
   const removed = reports[repIdx].customDates.splice(dateIdx, 1);
   renderDashboard();
   syncStateToServer(`Đã xóa khoảng ngày [${removed[0]}] khỏi hàng đợi.`, "Xóa ngày");
-}
+};
 
-function clearAllCustomDates() {
+window.clearAllCustomDates = function() {
   reports.forEach(r => { r.customDates = []; });
   renderDashboard();
   syncStateToServer("Đã xóa toàn bộ khoảng ngày kéo bù.", "Dọn dẹp");
-}
+};
 
-function addScheduleTime() {
+window.addScheduleTime = function() {
   const t = document.getElementById("newScheduleTime").value;
   if (!t) return;
   if (!scheduleConfig.times.includes(t)) {
@@ -493,29 +542,29 @@ function addScheduleTime() {
     renderScheduleUI();
     syncStateToServer(`Đã thêm khung giờ tự động <b>${t}</b>.`, "Lịch tự động");
   }
-}
+};
 
-function removeScheduleTime(idx) {
+window.removeScheduleTime = function(idx) {
   const removed = scheduleConfig.times.splice(idx, 1);
   renderScheduleUI();
   syncStateToServer(`Đã xóa khung giờ <b>${removed[0]}</b>.`, "Lịch tự động");
-}
+};
 
-function saveScheduleToServer() {
+window.saveScheduleToServer = function() {
   scheduleConfig.enabled = document.getElementById("scheduleEnabled").checked;
   renderScheduleUI();
   syncStateToServer(`Đã ${scheduleConfig.enabled ? "BẬT" : "TẮT"} lịch đồng bộ tự động.`, "Lịch tự động");
-}
+};
 
-function triggerSingleSync(idx) {
+window.triggerSingleSync = function(idx) {
   if (reports[idx].mode !== "WEEKLY") reports[idx].customDates = [];
   reports[idx].status = "PENDING";
   reports[idx].lastSync = "Đang chờ PC...";
   renderDashboard();
   syncStateToServer(`Kích hoạt Sync ngay cho <b>${reports[idx].id}.xlsx</b>.`);
-}
+};
 
-function triggerSyncAll() {
+window.triggerSyncAll = function() {
   reports.forEach(r => {
     if (r.mode !== "WEEKLY") r.customDates = [];
     r.status = "PENDING";
@@ -523,17 +572,17 @@ function triggerSyncAll() {
   });
   renderDashboard();
   syncStateToServer("Kích hoạt Full Sync toàn bộ 7 file Excel!");
-}
+};
 
-function quickSetToday() {
+window.quickSetToday = function() {
   const todayISO = new Date().toISOString().split("T")[0];
   document.getElementById("dateFrom").value = todayISO;
   document.getElementById("dateTo").value = todayISO;
   selectedIndices = new Set([0]);
   addCustomDate();
-}
+};
 
-function quickSetThisWeek() {
+window.quickSetThisWeek = function() {
   const now = new Date();
   const day = now.getDay() || 7;
   const mon = new Date(now); mon.setDate(now.getDate() - day + 1);
@@ -542,15 +591,46 @@ function quickSetThisWeek() {
   document.getElementById("dateTo").value = sun.toISOString().split("T")[0];
   selectedIndices = new Set([0, 3]);
   addCustomDate();
-}
+};
 
-function quickSyncSnapshots() {
+window.quickSyncSnapshots = function() {
   reports.forEach(r => {
     if (r.mode === "SNAPSHOT") { r.customDates = []; r.status = "PENDING"; r.lastSync = "Đang chờ PC..."; }
   });
   renderDashboard();
   syncStateToServer("Đặt lệnh làm mới nhóm báo cáo tức thời (OpenWorkOrders, WiP, StockOnHand).");
-}
+};
+
+window.triggerExcelMacro = async function(macroKey) {
+  if (!GAS_WEBAPP_URL || GAS_WEBAPP_URL.includes("DÁN_MÃ")) { promptGasUrl(); return; }
+  updateMacroBannerUI(macroKey, `🔄 Đã đặt lệnh ${macroKey}, chờ PC thực thi...`);
+  try {
+    const res = await fetch(GAS_WEBAPP_URL, {
+      method: "POST",
+      redirect: "follow",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "triggerMacro", macroName: macroKey })
+    });
+    const data = await res.json();
+    if (data.status === "success") {
+      appendLog(`⚙️ Đã gửi lệnh chạy Macro <b>${macroKey}</b> trên file Daily_Report_ver 8.51.xlsm!`, "Macro Excel");
+    }
+  } catch (err) {
+    appendLog("Lỗi gửi lệnh Macro: " + err.message, "Lỗi");
+  }
+};
+
+window.triggerFullSyncAndMacros = async function() {
+  if (!GAS_WEBAPP_URL || GAS_WEBAPP_URL.includes("DÁN_MÃ")) { promptGasUrl(); return; }
+  reports.forEach(r => {
+    if (r.mode !== "WEEKLY") r.customDates = [];
+    r.status = "PENDING";
+    r.lastSync = "Đang chờ PC...";
+  });
+  renderDashboard();
+  updateMacroBannerUI("BOTH", "⏳ Sẽ tự chạy GET_WIP & GET_DATA sau khi tải xong 7 file...");
+  syncStateToServer("🚀 Đã kích hoạt chu trình khép kín: <b>Tải 7 file → GET_WIP → GET_DATA</b>!", "Tự động hóa", "BOTH");
+};
 
 // Khởi chạy ban đầu
 const todayISO = new Date().toISOString().split("T")[0];
@@ -559,4 +639,4 @@ document.getElementById("dateTo").value = todayISO;
 renderDashboard();
 loadFromServer();
 setInterval(() => loadFromServer(true), 3000);
-// ==================== [HẾT JS 3] ====================================================
+// ==================== [HẾT JS 3] =========================================================================

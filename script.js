@@ -12,6 +12,7 @@ const REPORT_DESCRIPTIONS = {
   "StockOnHand_8000": "Tồn kho thực tế tại kho 8000"
 };
 
+
 // Nội dung giải thích chi tiết khi click vào 5 thẻ KPI hoặc 7 thẻ báo cáo
 const CARD_GUIDES = {
   total: {
@@ -444,7 +445,8 @@ function renderOutputAtFgTable(fgData) {
   const daysHeader = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
   const dates = fgData.dates || [];
 
-  let thead1 = `<tr><th rowspan="2">Product</th><th rowspan="2">Project</th>`;
+  // Đã bỏ cột Product, bắt đầu trực tiếp từ cột Project
+  let thead1 = `<tr><th rowspan="2" style="text-align:left; padding-left:12px;">Project</th>`;
   let thead2 = `<tr>`;
   daysHeader.forEach((dName, i) => {
     thead1 += `<th colspan="2">${dName}<br><small style="font-weight:400;opacity:0.85;">${dates[i] || ""}</small></th>`;
@@ -456,7 +458,7 @@ function renderOutputAtFgTable(fgData) {
   let tbody = "";
   fgData.rows.forEach(r => {
     const trClass = r.isTotal ? `class="row-total"` : "";
-    let tds = `<td class="col-prod">${r.product || ""}</td><td class="col-proj">${r.project || ""}</td>`;
+    let tds = `<td class="col-proj" style="padding-left:12px;">${r.project || ""}</td>`;
     (r.days || []).forEach(pair => {
       const actCls = getActualCellClass(pair.plan, pair.actual);
       tds += `<td class="col-plan">${pair.plan || "-"}</td><td class="${actCls}">${pair.actual || "-"}</td>`;
@@ -618,6 +620,7 @@ window.stopSingleReport = async function(reportId) {
   }
 };
 // ==================== [HẾT JS 3] =========================================================================
+
 
 // ==================== [JS 4: SỰ KIỆN NÚT BẤM, LỊCH HẸN GIỜ & KHỞI CHẠY] ====================
 window.addCustomDate = function() {

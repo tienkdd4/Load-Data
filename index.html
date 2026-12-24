@@ -114,7 +114,7 @@
 
 
 
-<!-- ==================== [HTML 2: BỐ CỤC 2 CỘT CÂN ĐỐI - NHẬT KÝ NẰM DƯỚI 7 FILE] ==================== -->
+<!-- ==================== [HTML 2: BỐ CỤC 2 CỘT, BẢNG OUTPUT AT FG & NHẬT KÝ] ==================== -->
   <section class="workspace-grid" id="sec-control">
     <!-- CỘT TRÁI: Đặt lệnh, Macro Excel & Lịch tự động -->
     <div class="left-stack">
@@ -165,7 +165,6 @@
           </div>
         </div>
 
-        <!-- Khu vực điều khiển 2 nút Macro trên file Daily_Report_ver 8.51.xlsm -->
         <div class="quick-actions">
           <label>Macro file <b>Daily_Report_ver 8.51.xlsm</b>:</label>
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px;">
@@ -189,7 +188,6 @@
         </div>
       </div>
 
-      <!-- Khung Lịch đồng bộ tự động -->
       <div class="white-panel hover-panel">
         <div class="panel-head">
           <h2>⏰ Lịch đồng bộ tự động</h2>
@@ -211,7 +209,7 @@
       </div>
     </div>
 
-    <!-- CỘT PHẢI: Xếp dọc 7 file Excel ở trên + Nhật ký tự co giãn lấp đầy khoảng trống ở dưới -->
+    <!-- CỘT PHẢI: 7 file Excel + Nhật ký thực thi -->
     <div class="right-stack">
       <div class="white-panel hover-panel" id="sec-reports">
         <div class="panel-head">
@@ -230,8 +228,22 @@
       </div>
     </div>
   </section>
+
+  <!-- KHUNG DƯỚI CÙNG: BẢNG OUTPUT AT FG (ĐỌC TRỰC TIẾP TỪ SHEET RESULT WEEKLY) -->
+  <section class="white-panel hover-panel" id="sec-output-fg">
+    <div class="panel-head">
+      <h2>📈 OUTPUT AT FG (Sheet: RESULT WEEKLY)</h2>
+      <span class="badge-blue" id="outputFgTimeBadge">Chờ chạy GET_DATA để cập nhật</span>
+    </div>
+    <div class="fg-table-wrap" id="outputFgContainer">
+      <div style="font-size:0.84rem; color:#64748b; padding:12px 0;">
+        Chưa có dữ liệu. Hãy bấm <b>🟢 GET_DATA</b> (hoặc <b>🚀 Tải 7 file + Tự chạy GET_WIP & GET_DATA</b>) để Python tự động đọc bảng <b>OUTPUT AT FG</b> từ Excel hiển thị lên đây.
+      </div>
+    </div>
+  </section>
 </div>
 <!-- ==================== [HẾT HTML 2] ==================================================================== -->
+
 
 
     <script src='https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js'></script>

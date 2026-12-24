@@ -653,13 +653,18 @@ window.quickSetToday = function() {
   addCustomDate();
 };
 
+// Sync Tuần này: Bắt đầu từ Thứ 2 tuần này đến Thứ 2 tuần sau (+7 ngày)
 window.quickSetThisWeek = function() {
   const now = new Date();
   const day = now.getDay() || 7;
-  const mon = new Date(now); mon.setDate(now.getDate() - day + 1);
-  const sun = new Date(mon); sun.setDate(mon.getDate() + 6);
-  document.getElementById("dateFrom").value = mon.toISOString().split("T")[0];
-  document.getElementById("dateTo").value = sun.toISOString().split("T")[0];
+  const mon = new Date(now);
+  mon.setDate(now.getDate() - day + 1);
+  const nextMon = new Date(mon);
+  nextMon.setDate(mon.getDate() + 7);
+
+  const fmtLocalISO = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  document.getElementById("dateFrom").value = fmtLocalISO(mon);
+  document.getElementById("dateTo").value = fmtLocalISO(nextMon);
   selectedIndices = new Set([0, 3]);
   addCustomDate();
 };

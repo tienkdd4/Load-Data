@@ -1,4 +1,4 @@
-/* ==================== [CSS 1: HEADER & 5 THẺ KPI PASTEL GLASS 3D ĐỒNG BỘ] ==================== */
+/* ==================== [CSS 1: HEADER CĂN GIỮA, CHUNG HÀNG NÚT & 5 THẺ KPI] ==================== */
 @import url('https://googleapis.com');
 
 :root {
@@ -35,12 +35,12 @@ body {
   gap: 20px;
 }
 
-/* BANNER HEADER PASTEL GLASS 3D ĐỒNG BỘ VỚI 7 THẺ BÊN DƯỚI */
+/* BANNER HEADER CĂN GIỮA */
 .top-header {
   position: relative;
   overflow: hidden;
   border-radius: 24px;
-  padding: 26px 32px;
+  padding: 24px 28px 22px;
   background: linear-gradient(135deg, #f3faf6 0%, #e5f3fa 48%, #ede8fe 100%);
   border: 1.5px solid rgba(255, 255, 255, 0.96);
   border-bottom: 3px solid rgba(30, 58, 95, 0.08);
@@ -53,39 +53,27 @@ body {
 
 .header-wave-svg {
   position: absolute;
-  top: 0;
-  right: 0;
-  width: 62%;
+  inset: 0;
+  width: 100%;
   height: 100%;
   pointer-events: none;
   z-index: 1;
 }
-.header-wave-svg g {
-  stroke: rgba(14, 165, 233, 0.16);
-}
 
-.header-main-row {
+.header-center-wrap {
   position: relative;
   z-index: 2;
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 24px;
-  flex-wrap: wrap;
-}
-
-.header-left-block {
-  display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  text-align: left;
-  gap: 9px;
-  max-width: 680px;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
 }
 
 .eyebrow-row {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 10px;
 }
 
@@ -93,17 +81,6 @@ body {
   width: 24px;
   height: 2px;
   background: #0284c7;
-  border-radius: 2px;
-  position: relative;
-}
-.eyebrow-line::after {
-  content: "";
-  position: absolute;
-  top: 5px;
-  left: 0;
-  width: 16px;
-  height: 2px;
-  background: rgba(2, 132, 199, 0.5);
   border-radius: 2px;
 }
 
@@ -116,45 +93,55 @@ body {
 }
 
 .hero-title {
-  font-size: 2rem;
+  font-size: 1.95rem;
   font-weight: 800;
   letter-spacing: -0.025em;
-  line-height: 1.18;
+  line-height: 1.2;
   color: #1e3a5f;
-  margin-top: 2px;
 }
 
 .hero-desc {
-  font-size: 0.88rem;
+  font-size: 0.87rem;
   font-weight: 500;
   color: #475569;
-  line-height: 1.45;
+  max-width: 720px;
 }
 .hero-desc strong {
   color: #0f766e;
   font-weight: 700;
 }
 
-.header-meta-strip {
+/* THANH CHỨA TẤT CẢ CHIP TRẠNG THÁI & NÚT BẤM CHUNG 1 HÀNG */
+.header-unified-bar {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
-  gap: 14px;
-  margin-top: 4px;
+  gap: 7px;
+  margin-top: 8px;
+  width: 100%;
+}
+
+.bar-divider {
+  width: 1.5px;
+  height: 22px;
+  background: rgba(30, 58, 95, 0.16);
+  margin: 0 3px;
 }
 
 .meta-item {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  font-size: 0.79rem;
-  font-weight: 600;
+  gap: 6px;
+  font-size: 0.77rem;
+  font-weight: 700;
   color: #334155;
-  background: rgba(255, 255, 255, 0.78);
-  border: 1px solid rgba(255, 255, 255, 0.95);
-  padding: 5px 13px;
+  background: rgba(255, 255, 255, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.96);
+  padding: 6px 12px;
   border-radius: 99px;
   box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+  white-space: nowrap;
 }
 
 .meta-btn {
@@ -183,55 +170,11 @@ body {
   box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.24);
 }
 
-.header-right-block {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.brand-emblem {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.emblem-mark {
-  font-size: 1.4rem;
-  font-weight: 800;
-  letter-spacing: -0.04em;
-  padding: 5px 11px;
-  background: rgba(255, 255, 255, 0.9);
-  color: #0284c7;
-  border: 1.5px solid #ffffff;
-  border-radius: 11px;
-  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.08);
-  line-height: 1;
-}
-
-.emblem-label {
-  font-size: 0.68rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  line-height: 1.25;
-  text-align: left;
-  color: #3b5275;
-}
-
-.header-controls {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 8px;
-}
-
 .btn-glass-dark {
-  background: rgba(255, 255, 255, 0.88);
+  background: rgba(255, 255, 255, 0.9);
   color: #1e3a5f;
   border: 1px solid #ffffff;
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.07);
 }
 .btn-glass-dark:hover {
   background: #ffffff;
@@ -244,7 +187,7 @@ body {
   box-shadow: 0 6px 16px rgba(37, 99, 235, 0.32);
 }
 
-/* 5 THẺ KPI PASTEL GLASS 3D ĐỒNG BỘ HOÀN TOÀN VỚI 7 THẺ BÊN DƯỚI */
+/* 5 THẺ KPI PASTEL GLASS 3D */
 .five-panel-row {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
@@ -269,7 +212,6 @@ body {
   overflow: hidden;
 }
 
-/* Hiệu ứng quét ánh sáng lướt qua thẻ KPI khi hover */
 .kpi-card::after {
   content: "";
   position: absolute;
@@ -286,21 +228,11 @@ body {
   left: 140%;
 }
 
-.accent-cyan {
-  background: linear-gradient(155deg, #f3faf5 0%, #dff3e6 55%, #ccead7 100%);
-}
-.accent-blue {
-  background: linear-gradient(155deg, #f1f8fe 0%, #dcedfd 55%, #c7e2fc 100%);
-}
-.accent-pink {
-  background: linear-gradient(155deg, #fff5f7 0%, #ffe4ea 55%, #fed2dc 100%);
-}
-.accent-purple {
-  background: linear-gradient(155deg, #f6f4ff 0%, #e8e2fe 55%, #d8cefd 100%);
-}
-.accent-amber {
-  background: linear-gradient(155deg, #fff9f1 0%, #fcebd4 55%, #f8dcb7 100%);
-}
+.accent-cyan { background: linear-gradient(155deg, #f3faf5 0%, #dff3e6 55%, #ccead7 100%); }
+.accent-blue { background: linear-gradient(155deg, #f1f8fe 0%, #dcedfd 55%, #c7e2fc 100%); }
+.accent-pink { background: linear-gradient(155deg, #fff5f7 0%, #ffe4ea 55%, #fed2dc 100%); }
+.accent-purple { background: linear-gradient(155deg, #f6f4ff 0%, #e8e2fe 55%, #d8cefd 100%); }
+.accent-amber { background: linear-gradient(155deg, #fff9f1 0%, #fcebd4 55%, #f8dcb7 100%); }
 
 .clickable-card { cursor: pointer; }
 .clickable-card:hover {
@@ -365,15 +297,11 @@ body {
 }
 
 @media (max-width: 900px) {
-  .top-header { padding: 22px 18px; }
-  .hero-title { font-size: 1.55rem; }
-  .header-right-block { align-items: flex-start; width: 100%; }
-  .brand-emblem { display: none; }
-  .header-controls { justify-content: flex-start; width: 100%; }
-  .header-wave-svg { width: 100%; opacity: 0.65; }
+  .top-header { padding: 20px 14px; }
+  .hero-title { font-size: 1.5rem; }
+  .bar-divider { display: none; }
 }
 /* ==================== [HẾT CSS 1] ==================================================================== */
-
 
 
 /* ==================== [CSS 2: 7 THẺ PASTEL HIỆU ỨNG HOVER 3D & NÚT SYNC] ==================== */

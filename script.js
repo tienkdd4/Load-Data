@@ -1,5 +1,5 @@
-// ==================== [JS 1: CẤU HÌNH, DỮ LIỆU MẶC ĐỊNH, DROPDOWN & MODAL] ====================
-const GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbzhXdaMDq9c6gRk9UMrRD1rGOritmcxMrKQs77kWhODmP3OjLnCvJkI1ipIywYUBScg/exec";
+// ==================== [JS 1A: CẤU HÌNH, DỮ LIỆU MẶC ĐỊNH, ĐỒNG HỒ & DROPDOWN] ====================
+const GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbyUbMPxMWanFbFbNh8E6uZVjLci_kZBCf-lLLsA-_nW1DL_x9YkkWJQRxHzoeUXUvV9/exec";
 localStorage.removeItem("saved_gas_webapp_url");
 localStorage.removeItem("GAS_BI_URL");
 
@@ -17,9 +17,9 @@ const CARD_GUIDES = {
   total: {
     title: "📊 Tổng báo cáo quản lý (7 files)",
     html: `<p>Hệ thống tự động kéo và ghi đè nguyên bản <b>7 file Excel</b> vào thư mục OneDrive: <code>...\\Morning report\\load data</code>.</p>
-           <ul style="margin-top:8px; padding-left:18px;">
-             <li><b>WEEKLY (2 file):</b> Lấy dữ liệu tuần hiện tại (Thứ 2 → Thứ 2) hoặc khoảng ngày bạn chỉ định.</li>
-             <li><b>YEARLY (2 file):</b> Luôn lấy trọn dữ liệu cả năm hiện tại (01/01 → 31/12).</li>
+           <ul style="margin-top:8px; padding-left:18px; line-height:1.6;">
+             <li><b>WEEKLY (2 file):</b> Lấy dữ liệu tuần hiện tại (Thứ 2 → Thứ 2) hoặc khoảng ngày bạn chỉ định (tự chia 1 ngày/luồng và chạy lần lượt).</li>
+             <li><b>YEARLY (2 file):</b> Luôn lấy trọn dữ liệu cả năm hiện tại (01/01 → Hôm nay).</li>
              <li><b>SNAPSHOT (3 file):</b> Chụp dữ liệu tồn kho/lệnh mở tức thời tại thời điểm chạy.</li>
            </ul>`
   },
@@ -31,11 +31,11 @@ const CARD_GUIDES = {
   queue: {
     title: "⏳ Hàng đợi chờ Python thực thi",
     html: `<p>Cho biết số lượng báo cáo đang ở trạng thái <b>Chờ PC nhận (PENDING)</b> hoặc <b>Đang tải (RUNNING)</b>.</p>
-           <p style="margin-top:8px;">Script Python chạy ngầm trên máy công ty sẽ kiểm tra hàng đợi mỗi <b>2 giây</b>.</p>`
+           <p style="margin-top:8px;"><b>Lưu ý:</b> Nút trạng thái trên cùng phải hiện màu xanh <b>RUN • Python</b> thì lệnh mới được xử lý. Nếu đang màu đỏ <b>STOP</b>, hãy bấm <b>▶️ Start Python</b>.</p>`
   },
   schedule: {
     title: "⏰ Lịch chạy tự động theo giờ cài đặt",
-    html: `<p>Khi công tắc ở trạng thái <b>BẬT</b>, máy tính công ty sẽ tự động chạy <b>Full Sync toàn bộ 7 file</b> đúng vào các khung giờ bạn đã thêm.</p>`
+    html: `<p>Khi công tắc ở trạng thái <b>BẬT</b>, máy tính công ty sẽ tự động chạy <b>Full Sync toàn bộ 7 file + Macro GET_WIP, GET_DATA</b> đúng vào các khung giờ đã cài đặt.</p>`
   },
   progress: {
     title: "🎯 Tiến độ đồng bộ OneDrive",
@@ -157,20 +157,183 @@ window.clearReportSelection = function() {
   renderMultiFilter();
   renderDateTags();
 };
+// ==================== [HẾT JS 1A] ========================================================================
+// ==================== [JS 1B: GỢI Ý XỬ LÝ LỖI, MODAL PYTHON STOP & CẨM NANG VẬN HÀNH] ====================
+function getTroubleshootingAdvice(errText) {
+  const txt = String(errText || "").toLowerCase();
+  if (txt.includes("đang bị mở") || txt.includes("locked") || txt.includes("permission")) {
+    return `<b>Nguyên nhân:</b> Có người đang mở trực tiếp file Excel này trên OneDrive/SharePoint nên không thể ghi đè.<br>
+            <b>Cách xử lý:</b> Nhờ người đang mở file (tên hiển thị trong ngoặc vuông) đóng file Excel lại, sau đó bấm nút <b>Sync ngay</b> trên thẻ này.`;
+  }
+  if (txt.includes("timeout") || txt.includes("kết nối") || txt.includes("cổng bi")) {
+    return `<b>Nguyên nhân:</b> Cổng BI nội bộ (<code>eudca-xeis01</code>) phản hồi chậm hoặc máy công ty tạm rớt mạng LAN/VPN.<br>
+            <b>Cách xử lý:</b> Đợi 1–2 phút cho cổng BI ổn định rồi bấm <b>Sync ngay</b> (hoặc bấm <b>🧹 Reset sạch</b> nếu thẻ bị treo quá lâu).`;
+  }
+  if (txt.includes("macro") || txt.includes("xlsm")) {
+    return `<b>Nguyên nhân:</b> File <code>Daily_Report_ver 8.51.xlsm</code> đang bị khóa chỉnh sửa hoặc hộp thoại Excel chưa đóng.<br>
+            <b>Cách xử lý:</b> Kiểm tra trên máy công ty xem Excel có đang hiện thông báo pop-up nào không, đóng lại rồi bấm chạy lại Macro.`;
+  }
+  return `<b>Cách xử lý đề xuất:</b><br>
+          1. Kiểm tra nút trên cùng xem Python có đang màu xanh <b>RUN</b> không.<br>
+          2. Bấm <b>Sync ngay</b> trên thẻ bị lỗi để tải lại riêng file này, hoặc bấm <b>🧹 Reset sạch</b> để làm mới hàng đợi.`;
+}
+
+window.showPythonNotRunningGuide = function(isOfflineCompletely = false) {
+  const modal = document.getElementById("infoModal");
+  const title = document.getElementById("modalTitle");
+  const body = document.getElementById("modalBody");
+  const foot = document.getElementById("modalFoot");
+  if (!modal || !title || !body) return;
+
+  title.textContent = isOfflineCompletely
+    ? "🔴 Máy công ty đang Offline (Chưa bật Watchdog)"
+    : "⚠️ Lệnh đã xếp hàng nhưng Python Worker đang DỪNG (STOP)";
+
+  body.innerHTML = `
+    <div style="background:#fff1f2; border:1px solid #fda4af; border-radius:12px; padding:12px; color:#9f1239; margin-bottom:12px;">
+      <b>Tình trạng hiện tại:</b> Lệnh tải dữ liệu của bạn đã được lưu vào hàng đợi trên Google Sheet, nhưng <b>sẽ chưa chạy</b> cho đến khi Python trên máy công ty hoạt động.
+    </div>
+    <p style="font-weight:700; color:#1e3a5f; margin-bottom:6px;">👉 Cách kích hoạt chạy dữ liệu ngay:</p>
+    <ol style="padding-left:20px; line-height:1.7; color:#334155;">
+      <li><b>Cách 1 (Nhanh nhất trên Web):</b> Bấm nút <b style="color:#059669;">▶️ Bật Python ngay</b> bên dưới (hoặc trên thanh công cụ) và đợi khoảng <b>8–10 giây</b> để Watchdog khởi động Worker.</li>
+      <li><b>Cách 2 (Nếu sau 15 giây vẫn báo Offline):</b> Trên máy tính công ty, vào thư mục chứa code và nhấp đúp chạy file <code>Khoi_Dong_Lai_Sach_Python.bat</code> (hoặc <code>Cai_Dat_Khong_Can_Admin.bat</code>).</li>
+      <li>Khi chip trạng thái chuyển sang màu xanh <b>RUN • Python</b>, hệ thống sẽ tự động kéo dữ liệu trong hàng đợi ngay lập tức.</li>
+    </ol>
+  `;
+
+  if (foot) {
+    foot.innerHTML = `
+      <button type="button" class="btn btn-green btn-sm" onclick="sendPythonControlCmd('START'); closeInfoModal();">▶️ Bật Python ngay</button>
+      <button type="button" class="btn btn-glass btn-sm" onclick="closeInfoModal()">Đóng</button>
+    `;
+  }
+  modal.classList.add("open");
+};
+
+window.openOperatorHandbook = function() {
+  const modal = document.getElementById("infoModal");
+  const title = document.getElementById("modalTitle");
+  const body = document.getElementById("modalBody");
+  const foot = document.getElementById("modalFoot");
+  if (!modal || !title || !body) return;
+
+  title.textContent = "📖 Cẩm nang vận hành & Xử lý sự cố nhanh";
+  body.innerHTML = `
+    <div style="display:flex; flex-direction:column; gap:12px; max-height:62vh; overflow-y:auto; padding-right:4px;">
+      <div style="background:#f0fdf4; border:1px solid #86efac; border-radius:12px; padding:11px;">
+        <div style="font-weight:800; color:#166534; margin-bottom:4px;">1. Quy trình kéo dữ liệu chuẩn</div>
+        <div style="font-size:0.81rem; color:#14532d; line-height:1.55;">
+          • <b>Bước 1:</b> Đảm bảo nút trạng thái trên cùng đang màu xanh <b>RUN • Python</b> (nếu màu đỏ <b>STOP</b>, bấm <b>▶️ Start Python</b>).<br>
+          • <b>Bước 2:</b> Bấm <b>⚡ Full Sync (7)</b> để cập nhật cả 7 file, hoặc bấm <b>Sync ngay</b> trên từng thẻ lẻ.<br>
+          • <b>Bước 3:</b> Muốn tự động chạy cả Macro sau khi tải xong 7 file, bấm nút <b>🚀 Tải 7 file + Tự chạy GET_WIP &amp; GET_DATA</b>.
+        </div>
+      </div>
+
+      <div style="background:#eff6ff; border:1px solid #93c5fd; border-radius:12px; padding:11px;">
+        <div style="font-weight:800; color:#1e40af; margin-bottom:4px;">2. Cách kéo bù dữ liệu theo khoảng ngày</div>
+        <div style="font-size:0.81rem; color:#1e3a8a; line-height:1.55;">
+          • Chọn báo cáo nhóm <b>WEEKLY</b> (<code>DailyReport</code> hoặc <code>8-000_Customer_Deliveries</code>) ở mục <b>Chọn báo cáo</b>.<br>
+          • Chọn <b>Từ ngày</b> → <b>Đến ngày</b> rồi bấm <b>+ Gửi lệnh &amp; Thêm ngày</b>.<br>
+          • Hệ thống sẽ tự động chia <b>1 ngày / 1 luồng</b>, bỏ qua ngày tương lai và chạy lần lượt từng ngày để tránh nghẽn cổng BI.
+        </div>
+      </div>
+
+      <div style="background:#fff1f2; border:1px solid #fda4af; border-radius:12px; padding:11px;">
+        <div style="font-weight:800; color:#9f1239; margin-bottom:4px;">3. Xử lý khi gặp lỗi hoặc treo lệnh</div>
+        <div style="font-size:0.81rem; color:#881337; line-height:1.55;">
+          • <b>Thẻ báo lỗi "đang bị mở bởi [User]":</b> Nhờ người đó đóng file Excel trên OneDrive rồi bấm <b>Sync ngay</b>.<br>
+          • <b>Muốn hủy toàn bộ lệnh đang chạy/đang lỗi:</b> Bấm <b>🧹 Reset sạch</b> (lệnh đang chạy sẽ dừng, toàn bộ thẻ về <i>Sẵn sàng</i> và <b>giữ nguyên lịch tự động</b>).<br>
+          • <b>Python báo Offline hoàn toàn:</b> Trên máy công ty, chạy file <code>Khoi_Dong_Lai_Sach_Python.bat</code>.
+        </div>
+      </div>
+    </div>
+  `;
+  if (foot) {
+    foot.innerHTML = `<button type="button" class="btn btn-blue btn-sm" onclick="closeInfoModal()">Đã hiểu</button>`;
+  }
+  modal.classList.add("open");
+};
+// ==================== [HẾT JS 1B] ========================================================================
+// ==================== [JS 1C: BANNER CẢNH BÁO TỰ ĐỘNG & MODAL CHI TIẾT THẺ] ====================
+function updateSmartAlertBanner(pendingCount, runningCount, errorCount) {
+  const banner = document.getElementById("smartAlertBanner");
+  const titleEl = document.getElementById("smartAlertTitle");
+  const bodyEl = document.getElementById("smartAlertBody");
+  const actEl = document.getElementById("smartAlertActions");
+  if (!banner || !titleEl || !bodyEl || !actEl) return;
+
+  const hasQueuedWork = (pendingCount + runningCount) > 0;
+  const pyHealth = window.currentPythonHealth || "OFFLINE";
+
+  if (hasQueuedWork && (pyHealth === "STOPPED" || pyHealth === "OFFLINE" || pyHealth === "WARNING")) {
+    banner.style.display = "block";
+    banner.style.background = "#fff1f2";
+    banner.style.borderColor = "#fda4af";
+    titleEl.style.color = "#be123c";
+    bodyEl.style.color = "#881337";
+
+    if (pyHealth === "STOPPED") {
+      titleEl.textContent = "⚠️ Có lệnh đang chờ trong hàng đợi nhưng Python Worker đang TẮT (STOP)!";
+      bodyEl.innerHTML = "Dữ liệu <b>chưa thể tải</b> vì tiến trình Worker trên máy công ty đang dừng. Bấm <b>▶️ Bật Python ngay</b> để hệ thống bắt đầu kéo dữ liệu (phản hồi sau ~8 giây).";
+      actEl.innerHTML = `<button type="button" class="btn btn-green btn-sm" onclick="sendPythonControlCmd('START')">▶️ Bật Python ngay</button> <button type="button" class="btn btn-glass btn-sm" onclick="showPythonNotRunningGuide(false)">Xem chi tiết</button>`;
+    } else {
+      titleEl.textContent = "🔴 Máy công ty đang Offline — Không thể nhận lệnh tải dữ liệu!";
+      bodyEl.innerHTML = "Watchdog trên máy công ty chưa chạy hoặc máy đang tắt/mất mạng. Hãy bật lại file <code>Khoi_Dong_Lai_Sach_Python.bat</code> trên máy công ty để hệ thống tự động thực thi hàng đợi.";
+      actEl.innerHTML = `<button type="button" class="btn btn-danger btn-sm" onclick="showPythonNotRunningGuide(true)">📖 Hướng dẫn bật trên PC</button>`;
+    }
+    return;
+  }
+
+  if (isSystemPaused && hasQueuedWork) {
+    banner.style.display = "block";
+    banner.style.background = "#fffbeb";
+    banner.style.borderColor = "#fcd34d";
+    titleEl.style.color = "#92400e";
+    bodyEl.style.color = "#78350f";
+    titleEl.textContent = "⏸️ Hệ thống đang ở chế độ TẠM DỪNG";
+    bodyEl.innerHTML = "Các tác vụ trong hàng đợi đang được giữ lại. Bấm <b>▶️ Chạy lại hệ thống</b> để tiếp tục tải dữ liệu hoặc <b>🧹 Reset sạch</b> để hủy bỏ.";
+    actEl.innerHTML = `<button type="button" class="btn btn-green btn-sm" onclick="toggleSystemPause()">▶️ Chạy lại hệ thống</button> <button type="button" class="btn btn-amber btn-sm" onclick="resetAllErrorsAndQueue()">🧹 Reset sạch</button>`;
+    return;
+  }
+
+  if (errorCount > 0) {
+    const errRep = reports.find(r => r.status === "ERROR");
+    banner.style.display = "block";
+    banner.style.background = "#fff1f2";
+    banner.style.borderColor = "#fda4af";
+    titleEl.style.color = "#be123c";
+    bodyEl.style.color = "#881337";
+    titleEl.textContent = `❌ Phát hiện ${errorCount} báo cáo gặp sự cố đồng bộ (${errRep ? errRep.id + ".xlsx" : ""})`;
+    bodyEl.innerHTML = getTroubleshootingAdvice(errRep ? errRep.progressText : "");
+    actEl.innerHTML = `<button type="button" class="btn btn-amber btn-sm" onclick="resetAllErrorsAndQueue()">🧹 Reset sạch lỗi</button> <button type="button" class="btn btn-glass btn-sm" onclick="openOperatorHandbook()">📖 Cẩm nang xử lý</button>`;
+    return;
+  }
+
+  banner.style.display = "none";
+}
 
 window.showCardGuide = function(type, repObj) {
   const modal = document.getElementById("infoModal");
   const title = document.getElementById("modalTitle");
   const body = document.getElementById("modalBody");
+  const foot = document.getElementById("modalFoot");
   if (!modal || !title || !body) return;
+
+  if (foot) {
+    foot.innerHTML = `<button type="button" class="btn btn-blue btn-sm" onclick="closeInfoModal()">Đã hiểu</button>`;
+  }
 
   if (repObj) {
     title.textContent = `📄 ${repObj.id}.xlsx`;
+    const errGuideHtml = repObj.status === "ERROR"
+      ? `<div style="margin-top:10px; padding:10px; border-radius:10px; background:#fff1f2; border:1px solid #fda4af; color:#881337; font-size:0.81rem;">${getTroubleshootingAdvice(repObj.progressText)}</div>`
+      : "";
     body.innerHTML = `
       <p><b>Mô tả:</b> ${REPORT_DESCRIPTIONS[repObj.id] || ""}</p>
       <p style="margin-top:8px;"><b>Chế độ lấy ngày:</b> ${repObj.mode}</p>
       <p style="margin-top:8px;"><b>Trạng thái hiện tại:</b> ${repObj.status} ${repObj.workerPc ? `(PC: ${repObj.workerPc})` : ""}</p>
       <p style="margin-top:8px;"><b>Chi tiết:</b> ${repObj.progressText || "Sẵn sàng đồng bộ"}</p>
+      ${errGuideHtml}
     `;
   } else if (CARD_GUIDES[type]) {
     title.textContent = CARD_GUIDES[type].title;
@@ -183,14 +346,19 @@ window.closeInfoModal = function() {
   const modal = document.getElementById("infoModal");
   if (modal) modal.classList.remove("open");
 };
-// ==================== [HẾT JS 1] =========================================================================
+// ==================== [HẾT JS 1C] ========================================================================
 
-// ==================== [JS 2A: BIẾN TRẠNG THÁI, ĐỒNG HỒ TỔNG & THANH TIẾN TRÌNH LUỒNG] ====================
+// ==================== [JS 2A: BIẾN TRẠNG THÁI, RETRY 2 LẦN & LỊCH HẸN 5 PHÚT] ====================
 let prevStatusMap = {};
 let wasBusyPreviously = false;
 let isSystemPaused = false;
 let batchStartTimeMs = null;
 let lastBatchDurationText = "";
+
+let autoRetryCounts = {};
+let pendingRetryTimers = {};
+let fallbackRetryTimer = null;
+let fallbackRetryTargetTime = "";
 
 function formatDurationMs(ms) {
   const totalSec = Math.max(0.1, ms / 1000);
@@ -198,6 +366,114 @@ function formatDurationMs(ms) {
   const mins = Math.floor(totalSec / 60);
   const secs = Math.round(totalSec % 60);
   return `${mins}p ${secs}s (${totalSec.toFixed(1)}s)`;
+}
+
+function clearAllAutoRetryTimers() {
+  Object.keys(pendingRetryTimers).forEach(k => {
+    clearTimeout(pendingRetryTimers[k]);
+    delete pendingRetryTimers[k];
+  });
+  autoRetryCounts = {};
+  if (fallbackRetryTimer) {
+    clearTimeout(fallbackRetryTimer);
+    fallbackRetryTimer = null;
+  }
+  fallbackRetryTargetTime = "";
+}
+
+function scheduleFiveMinuteRecovery(failedReportId) {
+  if (fallbackRetryTimer) return;
+
+  const targetDate = new Date(Date.now() + 5 * 60 * 1000);
+  const hh = String(targetDate.getHours()).padStart(2, "0");
+  const mm = String(targetDate.getMinutes()).padStart(2, "0");
+  const timeStr = `${hh}:${mm}`;
+  fallbackRetryTargetTime = timeStr;
+
+  if (!scheduleConfig.times.includes(timeStr)) {
+    scheduleConfig.times.push(timeStr);
+    scheduleConfig.times.sort();
+    scheduleConfig.enabled = true;
+    syncStateToServer(
+      `⏰ File <b>${failedReportId}.xlsx</b> lỗi quá 2 lần. Đã tự tạo lịch dự phòng lúc <b>${timeStr}</b> (5 phút sau) để tải lại & chạy <b>GET_WIP + GET_DATA</b>!`,
+      "Lịch +5 phút"
+    );
+  } else {
+    appendLog(
+      `⏰ File <b>${failedReportId}.xlsx</b> lỗi quá 2 lần. Sẽ tự động tải lại & chạy <b>GET_WIP + GET_DATA</b> lúc <b>${timeStr}</b>!`,
+      "Lịch +5 phút"
+    );
+  }
+
+  showCompletionToast(`⏰ Đã hẹn lịch sau 5 phút (${timeStr}) tự tải lại & chạy GET_WIP, GET_DATA!`);
+
+  fallbackRetryTimer = setTimeout(() => {
+    fallbackRetryTimer = null;
+    const savedTime = fallbackRetryTargetTime;
+    fallbackRetryTargetTime = "";
+
+    if (savedTime) {
+      const idx = scheduleConfig.times.indexOf(savedTime);
+      if (idx !== -1) {
+        scheduleConfig.times.splice(idx, 1);
+      }
+    }
+
+    if (isSystemPaused) {
+      appendLog("⏸️ Bỏ qua lịch dự phòng +5 phút vì hệ thống đang tạm dừng.", "Tạm dừng");
+      return;
+    }
+
+    autoRetryCounts = {};
+    reports.forEach(r => {
+      if (r.mode !== "WEEKLY" && r.mode !== "DAILY") r.customDates = [];
+      r.status = "PENDING";
+      r.lastSync = "Chạy lại (+5p)...";
+    });
+    renderDashboard();
+    updateMacroBannerUI("BOTH", "⏳ Đang tải lại dữ liệu (+5p) rồi tự chạy GET_WIP & GET_DATA...");
+    syncStateToServer(
+      `🚀 Đến giờ hẹn <b>${savedTime}</b>: Tự động tải lại dữ liệu + chạy <b>GET_WIP → GET_DATA</b>!`,
+      "Tự phục hồi",
+      "BOTH"
+    );
+  }, 5 * 60 * 1000);
+}
+
+function handleReportErrorAutoRetry(rep, idx) {
+  if (isSystemPaused) return;
+  const currentTry = autoRetryCounts[rep.id] || 0;
+
+  if (currentTry < 2) {
+    const nextTry = currentTry + 1;
+    autoRetryCounts[rep.id] = nextTry;
+
+    if (pendingRetryTimers[rep.id]) clearTimeout(pendingRetryTimers[rep.id]);
+    appendLog(
+      `🔄 Phát hiện lỗi ở <b>${rep.id}.xlsx</b>. Tự động kích hoạt tải lại <b>lần ${nextTry}/2</b> sau 4 giây...`,
+      `Retry ${nextTry}/2`
+    );
+
+    pendingRetryTimers[rep.id] = setTimeout(() => {
+      delete pendingRetryTimers[rep.id];
+      if (isSystemPaused) return;
+      if (reports[idx] && reports[idx].status === "ERROR") {
+        if (reports[idx].mode !== "WEEKLY" && reports[idx].mode !== "DAILY") {
+          reports[idx].customDates = [];
+        }
+        reports[idx].status = "PENDING";
+        reports[idx].lastSync = `Thử lại (${nextTry}/2)...`;
+        renderDashboard();
+        syncStateToServer(`⚡ Đang gửi lệnh tải lại <b>${rep.id}.xlsx</b> (Lần ${nextTry}/2)...`, `Retry ${nextTry}/2`);
+      }
+    }, 4000);
+  } else {
+    appendLog(
+      `🛑 Đã thử tải lại <b>${rep.id}.xlsx</b> đủ <b>2/2 lần</b> nhưng vẫn lỗi. Ngưng thử ngay!`,
+      "Ngưng Retry"
+    );
+    scheduleFiveMinuteRecovery(rep.id);
+  }
 }
 
 function updatePauseButtonUI() {
@@ -276,6 +552,7 @@ function renderStreamsHtml(rawProgressText) {
   return html;
 }
 // ==================== [HẾT JS 2A] ================================================================
+
 // ==================== [JS 2B: NHẬT KÝ THỰC THI & VẼ 7 THẺ BÁO CÁO] ====================
 let logEntriesHistory = [];
 
@@ -318,9 +595,15 @@ function renderDashboard() {
       if (rep.status === "RUNNING") {
         appendLog(`Máy <b>${rep.workerPc || "PC"}</b> đang tải <b>${rep.id}.xlsx</b>...`, "Đang chạy");
       } else if (rep.status === "OK") {
+        delete autoRetryCounts[rep.id];
+        if (pendingRetryTimers[rep.id]) {
+          clearTimeout(pendingRetryTimers[rep.id]);
+          delete pendingRetryTimers[rep.id];
+        }
         appendLog(`Hoàn tất <b>${rep.id}.xlsx</b> (${rep.progressText || "Xong"})!`, "Hoàn tất");
       } else if (rep.status === "ERROR") {
         appendLog(`Sự cố ở file <b>${rep.id}.xlsx</b>: ${rep.progressText || "Lỗi tải dữ liệu"}`, "Sự cố");
+        handleReportErrorAutoRetry(rep, idx);
       }
     }
     prevStatusMap[rep.id] = rep.status;
@@ -334,6 +617,9 @@ function renderDashboard() {
     }
     const dCount = (rep.customDates || []).length;
     customDateCount += dCount;
+
+    const retryAttempt = autoRetryCounts[rep.id] || 0;
+    const retryBadge = retryAttempt > 0 ? `<span class="pc-pill" style="background:#fef3c7; color:#92400e;">Thử lại ${retryAttempt}/2</span>` : "";
 
     const pastelCls = `pastel-${idx % 7}`;
     let statusBadge = `<span class="tag-ok">● Đã đồng bộ</span>`;
@@ -370,7 +656,10 @@ function renderDashboard() {
     } else if (rep.status === "PAUSED") {
       detailBanner = `<div class="progress-detail" style="color:#475569;">Đã tạm dừng. Bấm <b>Chạy lại hệ thống</b> ở trên để tiếp tục.</div>`;
     } else if (rep.status === "ERROR") {
-      detailBanner = `<div class="error-detail">${rep.progressText || "Lỗi tải dữ liệu!"}</div>`;
+      const retryNote = retryAttempt >= 2 && fallbackRetryTargetTime
+        ? `<div style="margin-top:4px; font-size:0.71rem; color:#92400e;">⏰ Đã hẹn tự động tải lại & chạy Macro lúc <b>${fallbackRetryTargetTime}</b></div>`
+        : "";
+      detailBanner = `<div class="error-detail">${rep.progressText || "Lỗi tải dữ liệu!"} (Bấm vào thẻ để xem hướng dẫn)${retryNote}</div>`;
     } else if (rep.status === "OK" && rep.progressText && rep.progressText.includes("s")) {
       detailBanner = `<div class="time-pill-ok"><span>${rep.progressText}</span></div>`;
     }
@@ -397,6 +686,7 @@ function renderDashboard() {
           <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
             ${statusBadge}
             ${pcBadge}
+            ${retryBadge}
           </div>
           <span>Lúc: <b>${formatSyncTime(rep.lastSync)}</b></span>
         </div>
@@ -436,7 +726,8 @@ function renderDashboard() {
   updateDashboardKpis(pendingCount, runningCount, pausedCount, errorCount, customDateCount, activeWorkers);
 }
 // ==================== [HẾT JS 2B] ====================================================================
-// ==================== [JS 2C: CẬP NHẬT KPI TỔNG, THẺ NGÀY & LỊCH TỰ ĐỘNG] ====================
+
+// ==================== [JS 2C: CẬP NHẬT KPI TỔNG, CẢNH BÁO HƯỚNG DẪN & LỊCH TỰ ĐỘNG] ====================
 function updateDashboardKpis(pendingCount, runningCount, pausedCount, errorCount, customDateCount, activeWorkers) {
   const busyCount = pendingCount + runningCount + pausedCount;
   const readyCount = reports.length - busyCount - errorCount;
@@ -500,12 +791,13 @@ function updateDashboardKpis(pendingCount, runningCount, pausedCount, errorCount
     } else if (runningCount > 0) {
       sysEl.textContent = `Đang tải (${[...activeWorkers].join(", ") || "PC"})`;
     } else if (pendingCount > 0) {
-      sysEl.textContent = "Đang gọi PC (2s)...";
+      sysEl.textContent = isPythonWorkerRunning ? "Đang gọi PC (2s)..." : "Chờ bật Python!";
     } else {
       sysEl.textContent = "Sẵn sàng nhận lệnh";
     }
   }
 
+  updateSmartAlertBanner(pendingCount, runningCount, errorCount);
   renderMultiFilter();
   renderDateTags();
   renderScheduleUI();
@@ -697,7 +989,104 @@ function updateMacroBannerUI(macroTask, macroStatus) {
   }
 }
 // ==================== [HẾT JS 3A] ====================================================================
-// ==================== [JS 3B: GIAO TIẾP API GOOGLE APPS SCRIPT & ĐIỀU KHIỂN TRẠNG THÁI] ====================
+
+// ==================== [JS 3B: GIAO TIẾP APPS SCRIPT, CÔNG TẮC BẬT/TẮT PYTHON & CẢNH BÁO] ====================
+let isPythonWorkerRunning = false;
+window.currentPythonHealth = "OFFLINE";
+
+function updatePythonHealthUI(pyHealth) {
+  const dot = document.getElementById("pyHealthDot");
+  const txt = document.getElementById("pyHealthText");
+  const chip = document.getElementById("pyHealthChip");
+  const toggleBtn = document.getElementById("pyToggleBtn");
+  if (!dot || !txt || !pyHealth) return;
+
+  window.currentPythonHealth = pyHealth.health || "OFFLINE";
+  const pc = pyHealth.pcName ? ` (${pyHealth.pcName})` : "";
+
+  if (pyHealth.health === "ONLINE") {
+    isPythonWorkerRunning = true;
+    dot.className = "dot-live";
+    dot.style.background = "#ffffff";
+    txt.textContent = `RUN • Python${pc} (${pyHealth.ageSec}s)`;
+    if (chip) {
+      chip.style.background = "linear-gradient(135deg, #059669, #10b981)";
+      chip.style.borderColor = "#34d399";
+      chip.style.color = "#ffffff";
+    }
+    if (toggleBtn) {
+      toggleBtn.className = "btn btn-danger btn-sm";
+      toggleBtn.innerHTML = "⏹ Stop Python";
+    }
+  } else if (pyHealth.health === "STOPPED") {
+    isPythonWorkerRunning = false;
+    dot.className = "dot-err";
+    dot.style.background = "#ffffff";
+    txt.textContent = `STOP • Đã tắt Worker${pc}`;
+    if (chip) {
+      chip.style.background = "linear-gradient(135deg, #be123c, #e11d48)";
+      chip.style.borderColor = "#fda4af";
+      chip.style.color = "#ffffff";
+    }
+    if (toggleBtn) {
+      toggleBtn.className = "btn btn-green btn-sm";
+      toggleBtn.innerHTML = "▶️ Start Python";
+    }
+  } else if (pyHealth.health === "WARNING") {
+    isPythonWorkerRunning = false;
+    dot.className = "dot-err";
+    dot.style.background = "#ffffff";
+    txt.textContent = `CHỜ • Mất nhịp${pc} (${pyHealth.ageSec}s)`;
+    if (chip) {
+      chip.style.background = "linear-gradient(135deg, #d97706, #f59e0b)";
+      chip.style.borderColor = "#fbbf24";
+      chip.style.color = "#ffffff";
+    }
+    if (toggleBtn) {
+      toggleBtn.className = "btn btn-green btn-sm";
+      toggleBtn.innerHTML = "▶️ Start Python";
+    }
+  } else {
+    isPythonWorkerRunning = false;
+    dot.className = "dot-err";
+    dot.style.background = "#ffffff";
+    txt.textContent = `STOP • Python Offline${pc}`;
+    if (chip) {
+      chip.style.background = "linear-gradient(135deg, #be123c, #e11d48)";
+      chip.style.borderColor = "#fda4af";
+      chip.style.color = "#ffffff";
+    }
+    if (toggleBtn) {
+      toggleBtn.className = "btn btn-green btn-sm";
+      toggleBtn.innerHTML = "▶️ Start Python";
+    }
+  }
+}
+
+window.togglePythonWorker = function() {
+  const nextCmd = isPythonWorkerRunning ? "STOP" : "START";
+  sendPythonControlCmd(nextCmd);
+};
+
+window.sendPythonControlCmd = async function(cmdType) {
+  try {
+    const res = await fetch(GAS_WEBAPP_URL, {
+      method: "POST",
+      redirect: "follow",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "sendPythonCmd", cmd: cmdType })
+    });
+    const data = await res.json();
+    if (data.status === "success") {
+      showCompletionToast(`📡 Đã gửi lệnh ${cmdType} Python tới máy công ty!`);
+      appendLog(`📡 Đã gửi lệnh điều khiển từ xa: <b>${cmdType} Python</b> (Watchdog phản hồi trong ~8s).`, "Điều khiển PC");
+      setTimeout(() => loadFromServer(true), 1500);
+    }
+  } catch (err) {
+    appendLog("Lỗi gửi lệnh điều khiển Python: " + err.message, "Lỗi");
+  }
+};
+
 async function loadFromServer(silent = false) {
   updateClock();
   try {
@@ -708,6 +1097,7 @@ async function loadFromServer(silent = false) {
       reports = data.reports;
       if (data.schedule) scheduleConfig = data.schedule;
       if (data.outputAtFg) renderOutputAtFgTable(data.outputAtFg);
+      if (data.pythonHealth) updatePythonHealthUI(data.pythonHealth);
       updateMacroBannerUI(data.macroTask, data.macroStatus);
       setConnBadge(true, "Đã kết nối GAS");
       renderDashboard();
@@ -740,6 +1130,11 @@ async function syncStateToServer(logMsg, badgeLabel = "Đã gửi lệnh", chain
       setConnBadge(true, "Đã kết nối GAS");
       renderDashboard();
       if (logMsg) appendLog(logMsg, badgeLabel);
+
+      const hasPending = reports.some(r => r.status === "PENDING");
+      if (hasPending && !isPythonWorkerRunning) {
+        showPythonNotRunningGuide(window.currentPythonHealth === "OFFLINE");
+      }
     }
   } catch (err) {
     setConnBadge(false, "Lỗi gửi lệnh");
@@ -748,6 +1143,7 @@ async function syncStateToServer(logMsg, badgeLabel = "Đã gửi lệnh", chain
 }
 
 window.toggleSystemPause = async function() {
+  clearAllAutoRetryTimers();
   const nextPausedState = !isSystemPaused;
   setConnBadge(true, nextPausedState ? "Đang tạm dừng..." : "Đang kích hoạt chạy lại...");
   try {
@@ -766,6 +1162,9 @@ window.toggleSystemPause = async function() {
         appendLog("Đã <b>TẠM DỪNG</b> hệ thống. Bấm nút <b>Chạy lại hệ thống</b> bất cứ lúc nào để tiếp tục.", "Tạm dừng");
       } else {
         appendLog("Đã <b>TIẾP TỤC CHẠY LẠI</b> các tác vụ đang chờ!", "Chạy lại");
+        if (!isPythonWorkerRunning) {
+          showPythonNotRunningGuide(window.currentPythonHealth === "OFFLINE");
+        }
       }
     }
   } catch (err) {
@@ -774,7 +1173,8 @@ window.toggleSystemPause = async function() {
 };
 
 window.resetAllErrorsAndQueue = async function() {
-  setConnBadge(true, "Đang dọn sạch lỗi & reset...");
+  clearAllAutoRetryTimers();
+  setConnBadge(true, "Đang làm mới trạng thái lệnh...");
   try {
     const res = await fetch(GAS_WEBAPP_URL, {
       method: "POST",
@@ -786,14 +1186,15 @@ window.resetAllErrorsAndQueue = async function() {
     if (data.status === "success") {
       isSystemPaused = false;
       reports = data.reports;
+      if (data.schedule) scheduleConfig = data.schedule;
       prevMacroTask = "";
       batchStartTimeMs = null;
       lastBatchDurationText = "";
       updateMacroBannerUI("", "");
       setConnBadge(true, "Đã kết nối GAS");
       renderDashboard();
-      showCompletionToast("Đã xóa sạch lỗi & đưa toàn bộ hệ thống về trạng thái sẵn sàng!");
-      appendLog("Đã <b>RESET SẠCH</b> toàn bộ lỗi, hủy các lệnh đang treo và xóa hàng đợi ngày kéo bù.", "Reset sạch");
+      showCompletionToast("🧹 Đã xóa sạch trạng thái lệnh đang chạy & giữ nguyên lịch cài đặt!");
+      appendLog("Đã <b>RESET SẠCH</b> toàn bộ trạng thái lệnh đang chạy, hủy hàng đợi ngày kéo bù (giữ nguyên lịch tự động).", "Reset sạch");
     }
   } catch (err) {
     setConnBadge(false, "Lỗi Reset");
@@ -879,6 +1280,7 @@ window.saveScheduleToServer = function() {
   syncStateToServer(`Đã ${scheduleConfig.enabled ? "BẬT" : "TẮT"} lịch đồng bộ tự động.`, "Lịch tự động");
 };
 // ==================== [HẾT JS 4A] ====================================================================
+
 // ==================== [JS 4B: KÍCH HOẠT SYNC, MACRO EXCEL & VÒNG LẶP KHỞI CHẠY] ====================
 window.triggerSingleSync = function(idx) {
   if (reports[idx].mode !== "WEEKLY" && reports[idx].mode !== "DAILY") reports[idx].customDates = [];
@@ -941,6 +1343,9 @@ window.triggerExcelMacro = async function(macroKey) {
     const data = await res.json();
     if (data.status === "success") {
       appendLog(`Đã gửi lệnh chạy Macro <b>${macroKey}</b> trên file Daily_Report_ver 8.51.xlsm!`, "Macro Excel");
+      if (!isPythonWorkerRunning) {
+        showPythonNotRunningGuide(window.currentPythonHealth === "OFFLINE");
+      }
     }
   } catch (err) {
     appendLog("Lỗi gửi lệnh Macro: " + err.message, "Lỗi");

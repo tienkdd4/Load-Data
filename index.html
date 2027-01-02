@@ -12,32 +12,18 @@
   <script defer src="https://jsdelivr.net"></script>
 </head>
 <body>
-<!-- ==================== [HTML 1: HEADER CĂN GIỮA, HƯỚNG DẪN THÔNG MINH & 5 PANEL KPI] ==================== -->
-<div id="toastContainer" class="toast-container"></div>
-
-<div id="infoModal" class="modal-backdrop" onclick="closeInfoModal(event)">
-  <div class="modal-card" style="max-width:560px;" onclick="event.stopPropagation()">
-    <div class="modal-head">
-      <h3 id="modalTitle">Chi tiết thẻ thông tin</h3>
-      <button class="modal-close" onclick="closeInfoModal()">×</button>
-    </div>
-    <div class="modal-body" id="modalBody"></div>
-    <div class="modal-foot" id="modalFoot">
-      <button class="btn btn-blue btn-sm" onclick="closeInfoModal()">Đã hiểu</button>
-    </div>
-  </div>
-</div>
-
-<div class="app-container">
-  <!-- BANNER HEADER CĂN GIỮA & TẤT CẢ NÚT + TRẠNG THÁI CHUNG 1 HÀNG -->
-  <header class="top-header" id="sec-kpi">
-    <svg class="header-wave-svg" viewBox="0 0 600 220" preserveAspectRatio="none" aria-hidden="true">
-      <g fill="none" stroke="rgba(14, 165, 233, 0.16)" stroke-width="1.2">
-        <path d="M120,-20 C180,90 240,170 380,150 C500,130 560,170 620,230" />
-        <path d="M145,-20 C205,90 265,165 400,145 C515,126 575,165 635,225" />
-        <path d="M170,-20 C230,90 290,160 420,140 C530,122 590,160 650,220" />
-        <path d="M195,-20 C255,90 315,155 440,135 C545,118 605,155 665,215" />
-      </g>
+    
+  <!-- ==================== [HTML 1: BANNER HEADER & THANH CÔNG CỤ GỌN 1 HÀNG] ==================== -->
+  <header class="top-header">
+    <svg class="header-wave-svg" viewBox="0 0 1440 240" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="waveGrad1" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#10b981" stop-opacity="0.14"/>
+          <stop offset="50%" stop-color="#0ea5e9" stop-opacity="0.14"/>
+          <stop offset="100%" stop-color="#8b5cf6" stop-opacity="0.14"/>
+        </linearGradient>
+      </defs>
+      <path d="M0,160 C320,230 560,70 920,140 C1180,190 1340,120 1440,150 L1440,240 L0,240 Z" fill="url(#waveGrad1)"/>
     </svg>
 
     <div class="header-center-wrap">
@@ -48,106 +34,67 @@
       </div>
 
       <h1 class="hero-title">Trung tâm điều khiển đồng bộ dữ liệu</h1>
-
       <p class="hero-desc">
         Tự động cập nhật 7 báo cáo từ cổng BI lên OneDrive và thực thi Macro <strong>RESULT WEEKLY</strong>.
       </p>
 
-      <!-- TẤT CẢ CHIP TRẠNG THÁI & NÚT ĐIỀU KHIỂN NẰM CHUNG 1 HÀNG NGANG -->
       <div class="header-unified-bar">
-        <span class="meta-item">
-          <span>📁</span>
-          <span>Morning report \ load data</span>
-        </span>
-
-        <button type="button" class="meta-item meta-btn" id="connBtn" onclick="promptGasUrl()">
-          <span class="dot-live" id="liveDot"></span>
-          <span id="connStatus">Kiểm tra kết nối...</span>
-        </button>
-
-        <span class="meta-item" id="pyHealthChip" style="background:linear-gradient(135deg, #be123c, #e11d48); border-color:#fda4af; color:#ffffff;" title="Tín hiệu Heartbeat gửi mỗi 8 giây từ máy công ty">
-          <span class="dot-err" id="pyHealthDot" style="background:#ffffff;"></span>
+        <!-- 1. Chip trạng thái Python (Giữ nguyên ID cũ) -->
+        <div id="pyHealthChip" class="meta-item" style="background: linear-gradient(135deg, #be123c, #e11d48); border-color: #fda4af; color: #ffffff;">
+          <span id="pyHealthDot" class="dot-err" style="background: #ffffff;"></span>
           <span id="pyHealthText">STOP • Python Offline</span>
-        </span>
+        </div>
 
         <span class="bar-divider"></span>
 
-        <button type="button" class="btn btn-glass-dark btn-sm" onclick="loadFromServer(false)">↻ Làm mới</button>
-        <button type="button" id="pyToggleBtn" class="btn btn-green btn-sm" onclick="togglePythonWorker()" title="Bật hoặc tắt tiến trình Python Worker qua Watchdog">▶️ Start Python</button>
-        <button type="button" class="btn btn-glass-dark btn-sm" onclick="sendPythonControlCmd('RESTART')" title="Khởi động lại tiến trình Python">🔄 Restart Python</button>
-        <button type="button" id="pauseToggleBtn" class="btn btn-danger btn-sm" onclick="toggleSystemPause()">🛑 Tạm dừng</button>
-        <button type="button" class="btn btn-amber btn-sm" onclick="resetAllErrorsAndQueue()">🧹 Reset sạch</button>
-        <button type="button" class="btn btn-teal-glow btn-sm" onclick="triggerSyncAll()">⚡ Full Sync (7)</button>
-        <button type="button" class="btn btn-glass-dark btn-sm" onclick="openOperatorHandbook()" title="Xem cẩm nang hướng dẫn vận hành & xử lý lỗi">📖 Hướng dẫn</button>
+        <!-- 2. Nút hành động chính -->
+        <button type="button" class="btn btn-sm btn-teal-glow" onclick="triggerSyncAll()">
+          ⚡ Full Sync (7)
+        </button>
+
+        <!-- 3. Nút Tạm dừng / Chạy lại (Giữ nguyên ID pauseToggleBtn) -->
+        <button type="button" id="pauseToggleBtn" class="btn btn-danger btn-sm" onclick="toggleSystemPause()">
+          🛑 Tạm dừng
+        </button>
+
+        <!-- 4. Nút Restart Python -->
+        <button type="button" class="btn btn-glass btn-sm" onclick="sendPythonControlCmd('RESTART')">
+          🔄 Restart Python
+        </button>
+
+        <!-- 5. Menu Tiện ích gom gọn các nút phụ & thông tin -->
+        <div class="header-dropdown-wrap">
+          <button type="button" class="btn btn-glass btn-sm" onclick="toggleHeaderToolsMenu(event)">
+            ⚙️ Tiện ích ▾
+          </button>
+          <div id="headerToolsMenu" class="header-dropdown-panel">
+            <div class="header-dropdown-info">
+              <div>📁 Morning report \ load data</div>
+              <div style="display:flex; align-items:center; gap:6px; margin-top:4px;">
+                <span id="liveDot" class="dot-live"></span>
+                <span id="connStatus">Kiểm tra kết nối...</span>
+              </div>
+            </div>
+            <div class="header-dropdown-divider"></div>
+            <button type="button" class="header-dropdown-item" onclick="loadFromServer(false); closeHeaderToolsMenu();">
+              ↻ Làm mới dữ liệu
+            </button>
+            <button type="button" id="pyToggleBtn" class="header-dropdown-item" onclick="togglePythonWorker(); closeHeaderToolsMenu();">
+              ▶️ Start Python
+            </button>
+            <button type="button" class="header-dropdown-item" style="color:#d97706;" onclick="resetAllErrorsAndQueue(); closeHeaderToolsMenu();">
+              🧹 Reset sạch hàng đợi
+            </button>
+            <div class="header-dropdown-divider"></div>
+            <button type="button" class="header-dropdown-item" style="color:#0284c7;" onclick="openOperatorHandbook(); closeHeaderToolsMenu();">
+              📖 Hướng dẫn vận hành
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   </header>
-
-  <!-- BANNER CẢNH BÁO & HƯỚNG DẪN XỬ LÝ TỰ ĐỘNG KHI CÓ SỰ CỐ / QUÊN BẬT PYTHON -->
-  <div id="smartAlertBanner" style="display:none; border-radius:18px; padding:14px 18px; background:#fffbeb; border:1.5px solid #fcd34d; box-shadow:0 10px 24px -6px rgba(217,119,6,0.18);">
-    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap;">
-      <div style="flex:1; min-width:260px;">
-        <div id="smartAlertTitle" style="font-weight:800; font-size:0.92rem; color:#92400e; margin-bottom:4px;">⚠️ Lưu ý vận hành</div>
-        <div id="smartAlertBody" style="font-size:0.82rem; color:#78350f; line-height:1.5;"></div>
-      </div>
-      <div id="smartAlertActions" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;"></div>
-    </div>
-  </div>
-
-  <section class="five-panel-row">
-    <div class="kpi-card accent-cyan clickable-card" onclick="showCardGuide('total')">
-      <div class="kpi-top-row">
-        <span class="kpi-label">Tổng báo cáo</span>
-        <span class="kpi-badge-icon">📊</span>
-      </div>
-      <div class="kpi-value">7 <small>files</small></div>
-      <div class="kpi-sub">3 chế độ đồng bộ</div>
-    </div>
-
-    <div class="kpi-card accent-blue clickable-card" onclick="showCardGuide('dates')">
-      <div class="kpi-top-row">
-        <span class="kpi-label">Khoảng ngày chờ</span>
-        <span class="kpi-badge-icon">📅</span>
-      </div>
-      <div class="kpi-value" id="kpiCustomDates">0 <small>lệnh</small></div>
-      <div class="kpi-sub">Kéo bù dữ liệu</div>
-    </div>
-
-    <div class="kpi-card accent-pink clickable-card" onclick="showCardGuide('queue')">
-      <div class="kpi-top-row">
-        <span class="kpi-label">Hàng đợi Python</span>
-        <span class="kpi-badge-icon">⏳</span>
-      </div>
-      <div class="kpi-value" id="kpiPending">0 <small>tác vụ</small></div>
-      <div class="kpi-sub" id="kpiSystemState">Sẵn sàng nhận lệnh</div>
-    </div>
-
-    <div class="kpi-card accent-purple clickable-card" onclick="showCardGuide('schedule')">
-      <div class="kpi-top-row">
-        <span class="kpi-label">Lịch tự động</span>
-        <span class="kpi-badge-icon">⏰</span>
-      </div>
-      <div class="kpi-value" id="kpiScheduleState">Bật (2)</div>
-      <div class="kpi-sub" id="kpiNextRun">07:30, 13:30</div>
-    </div>
-
-    <div class="kpi-card accent-amber clickable-card" onclick="showCardGuide('progress')">
-      <div class="progress-top">
-        <div>
-          <div class="kpi-label">Tiến độ &amp; Thời gian</div>
-          <div class="kpi-value" id="kpiReadyText">7 / 7</div>
-        </div>
-        <div class="radial-ring" id="radialRing" style="--pct: 100">
-          <span id="radialPct">100%</span>
-        </div>
-      </div>
-      <div class="progress-bar-bg">
-        <div class="progress-bar-fill" id="progressBar" style="width: 100%"></div>
-      </div>
-      <div class="kpi-sub" id="progressStatusPill" style="margin-top:6px;">✅ OneDrive đã hoàn tất</div>
-    </div>
-  </section>
-<!-- ==================== [HẾT HTML 1] ============================================================= -->
+  <!-- ==================== [HẾT HTML 1] ============================================================ -->
 
 <!-- ==================== [HTML 2: ĐIỀU KHIỂN + 7 THẺ & NHẬT KÝ CÙNG LƯỚI + BẢNG FG FULL NGANG] ==================== -->
   <div class="control-and-files-grid">

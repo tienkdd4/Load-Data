@@ -1,5 +1,5 @@
 // ==================== [JS 1A: CẤU HÌNH, DỮ LIỆU MẶC ĐỊNH, ĐỒNG HỒ & DROPDOWN] ====================
-const GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbyUbMPxMWanFbFbNh8E6uZVjLci_kZBCf-lLLsA-_nW1DL_x9YkkWJQRxHzoeUXUvV9/exec";
+const GAS_WEBAPP_URL ="https://script.google.com/macros/s/AKfycbxEWsjoqYh_zFK0sGTnsd14PDTxIpBTnF2whWpITden_RhhqHXidEi6j8pVYL6ebrZl/exec";
 localStorage.removeItem("saved_gas_webapp_url");
 localStorage.removeItem("GAS_BI_URL");
 
@@ -552,35 +552,136 @@ function renderStreamsHtml(rawProgressText) {
   return html;
 }
 // ==================== [HẾT JS 2A] ================================================================
+// ==================== [JS 2B-1: LIVE CONSOLE PYTHON CHỐNG GIẬT & XÓA LOG] ====================
+let pythonConsoleLines = [];
+let renderedLogSignature = "";
+let lastCardsSignature = "";
 
-// ==================== [JS 2B: NHẬT KÝ THỰC THI & VẼ 7 THẺ BÁO CÁO] ====================
-let logEntriesHistory = [];
-
-function appendLog(msg, badge = "Hệ thống") {
-  const timeStr = new Date().toLocaleTimeString("vi-VN");
-  logEntriesHistory.unshift({ timeStr, msg, badge });
-  if (logEntriesHistory.length > 50) logEntriesHistory.pop();
-  const box = document.getElementById("logBox");
-  if (box) {
-    const item = document.createElement("div");
-    item.className = "log-item";
-    item.innerHTML = `<span><b>[${timeStr}]</b> ${msg}</span> <span class="log-badge">${badge}</span>`;
-    box.prepend(item);
-  }
+function escapeConsoleHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
 }
 
-window.clearLogs = function() {
-  logEntriesHistory = [];
-  const box = document.getElementById("logBox");
-  if (box) box.innerHTML = "";
-  appendLog("Đã dọn sạch nhật ký hiển thị.", "Dọn dẹp");
-};
+function formatConsoleLineHtml(rawLine) {
+  const m = String(rawLine || "").match(/^(\[\d{2}:\d{2}:\d{2}\])\s*(.*)$/);
+  const ts = m ? m[1] : "";
+  const body = m ? m[2] : String(rawLine || "");
+  const lower = body.toLowerCase();
 
-function renderDashboard() {
-  updatePauseButtonUI();
+  let cls = "console-info";
+  if (lower.includes("lỗi") || lower.includes("error") || lower.includes("timeout") || body.includes("❌") || body.includes("⚠️")) {
+    cls = "console-err";
+  } else if (lower.includes("hoàn tất") || lower.includes("thành công") || lower.includes("done") || body.includes("✅") || body.includes("🚀") || body.includes("🏁")) {
+    cls = "console-ok";
+  } else if (lower.includes("đang") || lower.includes("chờ") || lower.includes("bận") || body.includes("⚡") || body.includes("🔄") || body.includes("⏳") || body.includes("⚙️")) {
+    cls = "console-warn";
+  }
+
+  return `<div class="console-line">${ts ? `<span class="console-ts">${escapeConsoleHtml(ts)}</span> ` : ""}<span class="${cls}">${escapeConsoleHtml(body)}</span></div>`;
+}
+
+function renderLiveConsoleBox(forceFull = false) {
+  const box = document.getElementById("logBox");
+  if (!box) return;
+
+  if (!pythonConsoleLines || pythonConsoleLines.length === 0) {
+    if (renderedLogSignature !== "EMPTY" || forceFull) {
+      box.innerHTML = `<div class="console-line"><span class="console-ts">[--:--:--]</span> <span class="console-info">⏳ Đang chờ tín hiệu Live Console từ Python trên máy công ty...</span></div>`;
+      renderedLogSignature = "EMPTY";
+    }
+    return;
+  }
+
+  const newSig = `${pythonConsoleLines.length}|${pythonConsoleLines[0]}|${pythonConsoleLines[pythonConsoleLines.length - 1]}`;
+  if (!forceFull && newSig === renderedLogSignature) {
+    return; // Không có dòng mới -> Giữ nguyên DOM, tuyệt đối không gây giật
+  }
+
+  // Nếu chỉ thêm 1-10 dòng mới nối tiếp vào danh sách đang hiển thị -> Chèn trực tiếp lên đầu (0 reflow)
+  if (!forceFull && renderedLogSignature && renderedLogSignature !== "EMPTY") {
+    const prevParts = renderedLogSignature.split("|");
+    const prevLast = prevParts.slice(2).join("|");
+    const prevIdx = pythonConsoleLines.lastIndexOf(prevLast);
+    if (prevIdx !== -1 && prevIdx < pythonConsoleLines.length - 1) {
+      const newlyAdded = pythonConsoleLines.slice(prevIdx + 1);
+      if (newlyAdded.length <= 10) {
+        const frag = document.createDocumentFragment();
+        for (let i = newlyAdded.length - 1; i >= 0; i--) {
+          const temp = document.createElement("div");
+          temp.innerHTML = formatConsoleLineHtml(newlyAdded[i]);
+          if (temp.firstChild) frag.appendChild(temp.firstChild);
+        }
+        box.insertBefore(frag, box.firstChild);
+        while (box.children.length > 100) {
+          box.removeChild(box.lastChild);
+        }
+        renderedLogSignature = newSig;
+        return;
+      }
+    }
+  }
+
+  const reversed = [...pythonConsoleLines].reverse();
+  box.innerHTML = reversed.map(formatConsoleLineHtml).join("");
+  renderedLogSignature = newSig;
+}
+
+function appendLog(msg, badge = "Web") {
+  const timeStr = new Date().toLocaleTimeString("vi-VN");
+  const cleanMsg = String(msg || "").replace(/<[^>]+>/g, "");
+  pythonConsoleLines.push(`[${timeStr}] [${badge}] ${cleanMsg}`);
+  if (pythonConsoleLines.length > 100) pythonConsoleLines.shift();
+  renderLiveConsoleBox(false);
+}
+
+window.clearLogs = async function() {
+  pythonConsoleLines = [];
+  renderedLogSignature = "";
+  renderLiveConsoleBox(true);
+  try {
+    await fetch(`${GAS_WEBAPP_URL}?action=clearPyLogs`, { redirect: "follow" });
+  } catch (err) {}
+};
+// ==================== [HẾT JS 2B-1] ==========================================================
+// ==================== [JS 2B-2: VẼ 7 THẺ BÁO CÁO & CẬP NHẬT DOM THÔNG MINH] ====================
+function ensureDashboardShell() {
   const listEl = document.getElementById("reportList");
-  if (!listEl) return;
-  listEl.innerHTML = "";
+  if (!listEl) return null;
+  let cardsSlot = document.getElementById("reportCardsSlot");
+  if (!cardsSlot) {
+    listEl.innerHTML = "";
+    cardsSlot = document.createElement("div");
+    cardsSlot.id = "reportCardsSlot";
+    cardsSlot.style.display = "contents";
+    listEl.appendChild(cardsSlot);
+
+    const logCard = document.createElement("div");
+    logCard.className = "inline-log-card";
+    logCard.id = "sec-logs";
+    logCard.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+        <h3 style="font-size:0.95rem; font-weight:800; color:#1e3a5f; display:flex; align-items:center; gap:6px;">
+          🖥️ Nhật ký Python trực tiếp (Live Console)
+        </h3>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span class="live-console-pill">● Live 2.5s</span>
+          <button type="button" class="btn btn-glass btn-xs" onclick="clearLogs()">Xóa</button>
+        </div>
+      </div>
+      <div class="live-console-box" id="logBox"></div>
+    `;
+    listEl.appendChild(logCard);
+    renderLiveConsoleBox(true);
+  }
+  return cardsSlot;
+}
+
+function renderDashboard(forceCards = false) {
+  updatePauseButtonUI();
+  const cardsSlot = ensureDashboardShell();
+  if (!cardsSlot) return;
 
   let pendingCount = 0;
   let runningCount = 0;
@@ -592,18 +693,14 @@ function renderDashboard() {
   reports.forEach((rep, idx) => {
     const prevSt = prevStatusMap[rep.id];
     if (prevSt && prevSt !== rep.status) {
-      if (rep.status === "RUNNING") {
-        appendLog(`Máy <b>${rep.workerPc || "PC"}</b> đang tải <b>${rep.id}.xlsx</b>...`, "Đang chạy");
+      if (rep.status === "ERROR") {
+        handleReportErrorAutoRetry(rep, idx);
       } else if (rep.status === "OK") {
         delete autoRetryCounts[rep.id];
         if (pendingRetryTimers[rep.id]) {
           clearTimeout(pendingRetryTimers[rep.id]);
           delete pendingRetryTimers[rep.id];
         }
-        appendLog(`Hoàn tất <b>${rep.id}.xlsx</b> (${rep.progressText || "Xong"})!`, "Hoàn tất");
-      } else if (rep.status === "ERROR") {
-        appendLog(`Sự cố ở file <b>${rep.id}.xlsx</b>: ${rep.progressText || "Lỗi tải dữ liệu"}`, "Sự cố");
-        handleReportErrorAutoRetry(rep, idx);
       }
     }
     prevStatusMap[rep.id] = rep.status;
@@ -615,117 +712,112 @@ function renderDashboard() {
       runningCount++;
       if (rep.workerPc) activeWorkers.add(rep.workerPc);
     }
-    const dCount = (rep.customDates || []).length;
-    customDateCount += dCount;
-
-    const retryAttempt = autoRetryCounts[rep.id] || 0;
-    const retryBadge = retryAttempt > 0 ? `<span class="pc-pill" style="background:#fef3c7; color:#92400e;">Thử lại ${retryAttempt}/2</span>` : "";
-
-    const pastelCls = `pastel-${idx % 7}`;
-    let statusBadge = `<span class="tag-ok">● Đã đồng bộ</span>`;
-    let cardClass = `rep-card ${pastelCls}`;
-
-    if (rep.status === "PENDING") {
-      statusBadge = `<span class="tag-wait">Đang chờ PC</span>`;
-    } else if (rep.status === "PAUSED") {
-      statusBadge = `<span class="tag-wait" style="color:#64748b;">Tạm dừng</span>`;
-    } else if (rep.status === "RUNNING") {
-      statusBadge = `<span class="tag-running">Đang tải...</span>`;
-      cardClass = `rep-card ${pastelCls} is-running`;
-    } else if (rep.status === "ERROR") {
-      statusBadge = `<span class="tag-err">Sự cố</span>`;
-      cardClass = `rep-card ${pastelCls} is-error`;
-    }
-
-    const pcBadge = rep.workerPc ? `<span class="pc-pill">${rep.workerPc}</span>` : "";
-
-    let detailBanner = "";
-    if (rep.status === "RUNNING") {
-      detailBanner = renderStreamsHtml(rep.progressText);
-    } else if (rep.status === "PENDING") {
-      detailBanner = `
-        <div class="progress-detail" style="color:#92400e;">
-          <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
-            <span>Đang xếp hàng chờ PC nhận...</span>
-            <span style="font-weight:800;">0%</span>
-          </div>
-          <div style="width:100%; height:5px; background:rgba(245,158,11,0.2); border-radius:99px; overflow:hidden;">
-            <div style="width:6%; height:100%; background:#f59e0b; border-radius:99px;"></div>
-          </div>
-        </div>`;
-    } else if (rep.status === "PAUSED") {
-      detailBanner = `<div class="progress-detail" style="color:#475569;">Đã tạm dừng. Bấm <b>Chạy lại hệ thống</b> ở trên để tiếp tục.</div>`;
-    } else if (rep.status === "ERROR") {
-      const retryNote = retryAttempt >= 2 && fallbackRetryTargetTime
-        ? `<div style="margin-top:4px; font-size:0.71rem; color:#92400e;">⏰ Đã hẹn tự động tải lại & chạy Macro lúc <b>${fallbackRetryTargetTime}</b></div>`
-        : "";
-      detailBanner = `<div class="error-detail">${rep.progressText || "Lỗi tải dữ liệu!"} (Bấm vào thẻ để xem hướng dẫn)${retryNote}</div>`;
-    } else if (rep.status === "OK" && rep.progressText && rep.progressText.includes("s")) {
-      detailBanner = `<div class="time-pill-ok"><span>${rep.progressText}</span></div>`;
-    }
-
-    const dateHint = dCount > 0 ? `<span style="color:#0284c7; font-weight:700;">${dCount} khoảng ngày</span>` : `<span class="mode-badge">${rep.mode}</span>`;
-    const isBusy = rep.status === "RUNNING" || rep.status === "PENDING";
-
-    const actionBtnHtml = isBusy
-      ? `<button type="button" class="btn-pill-dark" style="background:linear-gradient(135deg,#be123c,#e11d48);" onclick="event.stopPropagation(); stopSingleReport('${rep.id}')">Mở khóa</button>`
-      : `<button type="button" class="btn-pill-dark" onclick="event.stopPropagation(); triggerSingleSync(${idx})">Sync ngay</button>`;
-
-    const card = document.createElement("div");
-    card.className = cardClass;
-    card.onclick = () => showCardGuide(null, rep);
-    card.innerHTML = `
-      <div>
-        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
-          <div class="rep-title" style="margin-top:0;">${rep.id}.xlsx</div>
-          <span class="corner-ring-dot" title="Xem chi tiết"></span>
-        </div>
-        <div class="rep-desc">${REPORT_DESCRIPTIONS[rep.id] || "Báo cáo BI OneDrive"}</div>
-
-        <div class="rep-stats" style="margin-top:12px;">
-          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-            ${statusBadge}
-            ${pcBadge}
-            ${retryBadge}
-          </div>
-          <span>Lúc: <b>${formatSyncTime(rep.lastSync)}</b></span>
-        </div>
-        ${detailBanner ? `<div style="margin-top:8px;">${detailBanner}</div>` : ""}
-      </div>
-
-      <div class="rep-footer-bar">
-        ${dateHint}
-        ${actionBtnHtml}
-      </div>
-    `;
-    listEl.appendChild(card);
+    customDateCount += (rep.customDates || []).length;
   });
 
-  const logCard = document.createElement("div");
-  logCard.className = "inline-log-card";
-  logCard.id = "sec-logs";
-  logCard.innerHTML = `
-    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-      <h3 style="font-size:0.95rem; font-weight:800; color:#1e3a5f;">Nhật ký thực thi &amp; Xác nhận từ Excel</h3>
-      <button type="button" class="btn btn-glass btn-xs" onclick="clearLogs()">Xóa nhật ký</button>
-    </div>
-    <div class="log-box" id="logBox"></div>
-  `;
-  listEl.appendChild(logCard);
+  const currentCardsSig = JSON.stringify(reports.map(r => [
+    r.id, r.status, r.lastSync, r.progressText, r.workerPc,
+    (r.customDates || []).length, autoRetryCounts[r.id] || 0, fallbackRetryTargetTime
+  ])) + `|${isSystemPaused}`;
 
-  const boxEl = document.getElementById("logBox");
-  if (boxEl) {
-    logEntriesHistory.forEach(entry => {
-      const item = document.createElement("div");
-      item.className = "log-item";
-      item.innerHTML = `<span><b>[${entry.timeStr}]</b> ${entry.msg}</span> <span class="log-badge">${entry.badge}</span>`;
-      boxEl.appendChild(item);
+  if (forceCards || currentCardsSig !== lastCardsSignature) {
+    lastCardsSignature = currentCardsSig;
+    const frag = document.createDocumentFragment();
+
+    reports.forEach((rep, idx) => {
+      const dCount = (rep.customDates || []).length;
+      const retryAttempt = autoRetryCounts[rep.id] || 0;
+      const retryBadge = retryAttempt > 0 ? `<span class="pc-pill" style="background:#fef3c7; color:#92400e;">Thử lại ${retryAttempt}/2</span>` : "";
+
+      const pastelCls = `pastel-${idx % 7}`;
+      let statusBadge = `<span class="tag-ok">● Đã đồng bộ</span>`;
+      let cardClass = `rep-card ${pastelCls}`;
+
+      if (rep.status === "PENDING") {
+        statusBadge = `<span class="tag-wait">Đang chờ PC</span>`;
+      } else if (rep.status === "PAUSED") {
+        statusBadge = `<span class="tag-wait" style="color:#64748b;">Tạm dừng</span>`;
+      } else if (rep.status === "RUNNING") {
+        statusBadge = `<span class="tag-running">Đang tải...</span>`;
+        cardClass = `rep-card ${pastelCls} is-running`;
+      } else if (rep.status === "ERROR") {
+        statusBadge = `<span class="tag-err">Sự cố</span>`;
+        cardClass = `rep-card ${pastelCls} is-error`;
+      }
+
+      const pcBadge = rep.workerPc ? `<span class="pc-pill">${rep.workerPc}</span>` : "";
+
+      let detailBanner = "";
+      if (rep.status === "RUNNING") {
+        detailBanner = renderStreamsHtml(rep.progressText);
+      } else if (rep.status === "PENDING") {
+        detailBanner = `
+          <div class="progress-detail" style="color:#92400e;">
+            <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+              <span>Đang xếp hàng chờ PC nhận...</span>
+              <span style="font-weight:800;">0%</span>
+            </div>
+            <div style="width:100%; height:5px; background:rgba(245,158,11,0.2); border-radius:99px; overflow:hidden;">
+              <div style="width:6%; height:100%; background:#f59e0b; border-radius:99px;"></div>
+            </div>
+          </div>`;
+      } else if (rep.status === "PAUSED") {
+        detailBanner = `<div class="progress-detail" style="color:#475569;">Đã tạm dừng. Bấm <b>Chạy lại hệ thống</b> ở trên để tiếp tục.</div>`;
+      } else if (rep.status === "ERROR") {
+        const retryNote = retryAttempt >= 2 && fallbackRetryTargetTime
+          ? `<div style="margin-top:4px; font-size:0.71rem; color:#92400e;">⏰ Đã hẹn tự động tải lại & chạy Macro lúc <b>${fallbackRetryTargetTime}</b></div>`
+          : "";
+        detailBanner = `<div class="error-detail">${rep.progressText || "Lỗi tải dữ liệu!"} (Bấm vào thẻ để xem hướng dẫn)${retryNote}</div>`;
+      } else if (rep.status === "OK" && rep.progressText && rep.progressText.includes("s")) {
+        detailBanner = `<div class="time-pill-ok"><span>${rep.progressText}</span></div>`;
+      }
+
+      const dateHint = dCount > 0 ? `<span style="color:#0284c7; font-weight:700;">${dCount} khoảng ngày</span>` : `<span class="mode-badge">${rep.mode}</span>`;
+      const isBusy = rep.status === "RUNNING" || rep.status === "PENDING";
+
+      const actionBtnHtml = isBusy
+        ? `<button type="button" class="btn-pill-dark" style="background:linear-gradient(135deg,#be123c,#e11d48);" onclick="event.stopPropagation(); stopSingleReport('${rep.id}')">Mở khóa</button>`
+        : `<button type="button" class="btn-pill-dark" onclick="event.stopPropagation(); triggerSingleSync(${idx})">Sync ngay</button>`;
+
+      const card = document.createElement("div");
+      card.className = cardClass;
+      card.onclick = () => showCardGuide(null, rep);
+      card.innerHTML = `
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+            <div class="rep-title" style="margin-top:0;">${rep.id}.xlsx</div>
+            <span class="corner-ring-dot" title="Xem chi tiết"></span>
+          </div>
+          <div class="rep-desc">${REPORT_DESCRIPTIONS[rep.id] || "Báo cáo BI OneDrive"}</div>
+
+          <div class="rep-stats" style="margin-top:12px;">
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              ${statusBadge}
+              ${pcBadge}
+              ${retryBadge}
+            </div>
+            <span>Lúc: <b>${formatSyncTime(rep.lastSync)}</b></span>
+          </div>
+          ${detailBanner ? `<div style="margin-top:8px;">${detailBanner}</div>` : ""}
+        </div>
+
+        <div class="rep-footer-bar">
+          ${dateHint}
+          ${actionBtnHtml}
+        </div>
+      `;
+      frag.appendChild(card);
     });
+
+    cardsSlot.innerHTML = "";
+    cardsSlot.appendChild(frag);
   }
 
+  renderLiveConsoleBox(false);
   updateDashboardKpis(pendingCount, runningCount, pausedCount, errorCount, customDateCount, activeWorkers);
 }
-// ==================== [HẾT JS 2B] ====================================================================
+// ==================== [HẾT JS 2B-2] ==========================================================
+
 
 // ==================== [JS 2C: CẬP NHẬT KPI TỔNG, CẢNH BÁO HƯỚNG DẪN & LỊCH TỰ ĐỘNG] ====================
 function updateDashboardKpis(pendingCount, runningCount, pausedCount, errorCount, customDateCount, activeWorkers) {
@@ -989,10 +1081,28 @@ function updateMacroBannerUI(macroTask, macroStatus) {
   }
 }
 // ==================== [HẾT JS 3A] ====================================================================
-
-// ==================== [JS 3B: GIAO TIẾP APPS SCRIPT, CÔNG TẮC BẬT/TẮT PYTHON & CẢNH BÁO] ====================
+// ==================== [JS 3B-1: TRẠNG THÁI PYTHON WORKER & MENU TIỆN ÍCH] ====================
 let isPythonWorkerRunning = false;
+let isFetchingServer = false;
 window.currentPythonHealth = "OFFLINE";
+
+window.toggleHeaderToolsMenu = function(e) {
+  if (e) e.stopPropagation();
+  const menu = document.getElementById("headerToolsMenu");
+  if (menu) menu.classList.toggle("open");
+};
+
+window.closeHeaderToolsMenu = function() {
+  const menu = document.getElementById("headerToolsMenu");
+  if (menu) menu.classList.remove("open");
+};
+
+document.addEventListener("click", (e) => {
+  const menu = document.getElementById("headerToolsMenu");
+  if (menu && menu.classList.contains("open") && !e.target.closest(".header-dropdown-wrap")) {
+    menu.classList.remove("open");
+  }
+});
 
 function updatePythonHealthUI(pyHealth) {
   const dot = document.getElementById("pyHealthDot");
@@ -1015,8 +1125,8 @@ function updatePythonHealthUI(pyHealth) {
       chip.style.color = "#ffffff";
     }
     if (toggleBtn) {
-      toggleBtn.className = "btn btn-danger btn-sm";
-      toggleBtn.innerHTML = "⏹ Stop Python";
+      toggleBtn.style.color = "#e11d48";
+      toggleBtn.innerHTML = "⏹ Stop Python (Tắt Worker)";
     }
   } else if (pyHealth.health === "STOPPED") {
     isPythonWorkerRunning = false;
@@ -1029,7 +1139,7 @@ function updatePythonHealthUI(pyHealth) {
       chip.style.color = "#ffffff";
     }
     if (toggleBtn) {
-      toggleBtn.className = "btn btn-green btn-sm";
+      toggleBtn.style.color = "#059669";
       toggleBtn.innerHTML = "▶️ Start Python";
     }
   } else if (pyHealth.health === "WARNING") {
@@ -1043,7 +1153,7 @@ function updatePythonHealthUI(pyHealth) {
       chip.style.color = "#ffffff";
     }
     if (toggleBtn) {
-      toggleBtn.className = "btn btn-green btn-sm";
+      toggleBtn.style.color = "#059669";
       toggleBtn.innerHTML = "▶️ Start Python";
     }
   } else {
@@ -1057,7 +1167,7 @@ function updatePythonHealthUI(pyHealth) {
       chip.style.color = "#ffffff";
     }
     if (toggleBtn) {
-      toggleBtn.className = "btn btn-green btn-sm";
+      toggleBtn.style.color = "#059669";
       toggleBtn.innerHTML = "▶️ Start Python";
     }
   }
@@ -1079,34 +1189,45 @@ window.sendPythonControlCmd = async function(cmdType) {
     const data = await res.json();
     if (data.status === "success") {
       showCompletionToast(`📡 Đã gửi lệnh ${cmdType} Python tới máy công ty!`);
-      appendLog(`📡 Đã gửi lệnh điều khiển từ xa: <b>${cmdType} Python</b> (Watchdog phản hồi trong ~8s).`, "Điều khiển PC");
+      appendLog(`📡 Đã gửi lệnh điều khiển từ xa: ${cmdType} Python (Watchdog phản hồi trong ~8s).`, "Điều khiển PC");
       setTimeout(() => loadFromServer(true), 1500);
     }
   } catch (err) {
     appendLog("Lỗi gửi lệnh điều khiển Python: " + err.message, "Lỗi");
   }
 };
-
+// ==================== [HẾT JS 3B-1] ==========================================================
+// ==================== [JS 3B-2: ĐỒNG BỘ APPS SCRIPT & ĐIỀU KHIỂN HÀNG ĐỢI] ====================
 async function loadFromServer(silent = false) {
   updateClock();
+  if (isFetchingServer && silent) return;
+  isFetchingServer = true;
   try {
     const res = await fetch(`${GAS_WEBAPP_URL}?action=getQueue`, { redirect: "follow" });
     const data = await res.json();
     if (data.status === "success") {
-      isSystemPaused = Boolean(data.paused);
-      reports = data.reports;
-      if (data.schedule) scheduleConfig = data.schedule;
-      if (data.outputAtFg) renderOutputAtFgTable(data.outputAtFg);
-      if (data.pythonHealth) updatePythonHealthUI(data.pythonHealth);
-      updateMacroBannerUI(data.macroTask, data.macroStatus);
-      setConnBadge(true, "Đã kết nối GAS");
-      renderDashboard();
-      if (!silent) appendLog("Đã tải trạng thái mới nhất từ Google Apps Script.", "Đồng bộ");
+      requestAnimationFrame(() => {
+        isSystemPaused = Boolean(data.paused);
+        reports = data.reports;
+        if (data.schedule) scheduleConfig = data.schedule;
+        if (data.outputAtFg) renderOutputAtFgTable(data.outputAtFg);
+        if (data.pythonHealth) updatePythonHealthUI(data.pythonHealth);
+        if (Array.isArray(data.pyLogs)) {
+          pythonConsoleLines = data.pyLogs;
+        }
+        updateMacroBannerUI(data.macroTask, data.macroStatus);
+        setConnBadge(true, "Đã kết nối GAS");
+        renderDashboard(false);
+      });
     }
   } catch (err) {
     setConnBadge(false, "Lỗi kết nối GAS");
-    renderDashboard();
-    if (!silent) appendLog("Không kết nối được GAS: " + err.message, "Lỗi");
+    if (!silent) {
+      renderDashboard(false);
+      appendLog("Không kết nối được GAS: " + err.message, "Lỗi");
+    }
+  } finally {
+    isFetchingServer = false;
   }
 }
 
@@ -1128,7 +1249,7 @@ async function syncStateToServer(logMsg, badgeLabel = "Đã gửi lệnh", chain
       reports = data.reports;
       if (data.schedule) scheduleConfig = data.schedule;
       setConnBadge(true, "Đã kết nối GAS");
-      renderDashboard();
+      renderDashboard(true);
       if (logMsg) appendLog(logMsg, badgeLabel);
 
       const hasPending = reports.some(r => r.status === "PENDING");
@@ -1157,11 +1278,11 @@ window.toggleSystemPause = async function() {
     if (data.status === "success") {
       isSystemPaused = Boolean(data.paused);
       reports = data.reports;
-      renderDashboard();
+      renderDashboard(true);
       if (isSystemPaused) {
-        appendLog("Đã <b>TẠM DỪNG</b> hệ thống. Bấm nút <b>Chạy lại hệ thống</b> bất cứ lúc nào để tiếp tục.", "Tạm dừng");
+        appendLog("Đã TẠM DỪNG hệ thống. Bấm nút Chạy lại hệ thống bất cứ lúc nào để tiếp tục.", "Tạm dừng");
       } else {
-        appendLog("Đã <b>TIẾP TỤC CHẠY LẠI</b> các tác vụ đang chờ!", "Chạy lại");
+        appendLog("Đã TIẾP TỤC CHẠY LẠI các tác vụ đang chờ!", "Chạy lại");
         if (!isPythonWorkerRunning) {
           showPythonNotRunningGuide(window.currentPythonHealth === "OFFLINE");
         }
@@ -1192,9 +1313,9 @@ window.resetAllErrorsAndQueue = async function() {
       lastBatchDurationText = "";
       updateMacroBannerUI("", "");
       setConnBadge(true, "Đã kết nối GAS");
-      renderDashboard();
+      renderDashboard(true);
       showCompletionToast("🧹 Đã xóa sạch trạng thái lệnh đang chạy & giữ nguyên lịch cài đặt!");
-      appendLog("Đã <b>RESET SẠCH</b> toàn bộ trạng thái lệnh đang chạy, hủy hàng đợi ngày kéo bù (giữ nguyên lịch tự động).", "Reset sạch");
+      appendLog("Đã RESET SẠCH toàn bộ trạng thái lệnh đang chạy, hủy hàng đợi ngày kéo bù (giữ nguyên lịch tự động).", "Reset sạch");
     }
   } catch (err) {
     setConnBadge(false, "Lỗi Reset");
@@ -1213,14 +1334,15 @@ window.stopSingleReport = async function(reportId) {
     const data = await res.json();
     if (data.status === "success") {
       reports = data.reports;
-      renderDashboard();
-      appendLog(`Đã mở khóa thẻ <b>${reportId}.xlsx</b>.`, "Mở khóa");
+      renderDashboard(true);
+      appendLog(`Đã mở khóa thẻ ${reportId}.xlsx.`, "Mở khóa");
     }
   } catch (err) {
     appendLog("Lỗi mở khóa thẻ: " + err.message, "Lỗi");
   }
 };
-// ==================== [HẾT JS 3B] ====================================================================
+// ==================== [HẾT JS 3B-2] ==========================================================
+
 
 // ==================== [JS 4A: QUẢN LÝ KHOẢNG NGÀY KÉO BÙ & LỊCH HẸN GIỜ] ====================
 window.addCustomDate = function() {
@@ -1286,8 +1408,8 @@ window.triggerSingleSync = function(idx) {
   if (reports[idx].mode !== "WEEKLY" && reports[idx].mode !== "DAILY") reports[idx].customDates = [];
   reports[idx].status = "PENDING";
   reports[idx].lastSync = "Đang chờ PC...";
-  renderDashboard();
-  syncStateToServer(`Kích hoạt Sync ngay cho <b>${reports[idx].id}.xlsx</b>.`);
+  renderDashboard(true);
+  syncStateToServer(`Kích hoạt Sync ngay cho ${reports[idx].id}.xlsx.`);
 };
 
 window.triggerSyncAll = function() {
@@ -1296,7 +1418,7 @@ window.triggerSyncAll = function() {
     r.status = "PENDING";
     r.lastSync = "Đang chờ PC...";
   });
-  renderDashboard();
+  renderDashboard(true);
   syncStateToServer("Kích hoạt Full Sync toàn bộ 7 file Excel!");
 };
 
@@ -1327,7 +1449,7 @@ window.quickSyncSnapshots = function() {
   reports.forEach(r => {
     if (r.mode === "SNAPSHOT") { r.customDates = []; r.status = "PENDING"; r.lastSync = "Đang chờ PC..."; }
   });
-  renderDashboard();
+  renderDashboard(true);
   syncStateToServer("Đặt lệnh làm mới nhóm báo cáo tức thời (OpenWorkOrders, WiP, StockOnHand).");
 };
 
@@ -1342,7 +1464,7 @@ window.triggerExcelMacro = async function(macroKey) {
     });
     const data = await res.json();
     if (data.status === "success") {
-      appendLog(`Đã gửi lệnh chạy Macro <b>${macroKey}</b> trên file Daily_Report_ver 8.51.xlsm!`, "Macro Excel");
+      appendLog(`Đã gửi lệnh chạy Macro ${macroKey} trên file Daily_Report_ver 8.51.xlsm!`, "Macro Excel");
       if (!isPythonWorkerRunning) {
         showPythonNotRunningGuide(window.currentPythonHealth === "OFFLINE");
       }
@@ -1358,9 +1480,9 @@ window.triggerFullSyncAndMacros = async function() {
     r.status = "PENDING";
     r.lastSync = "Đang chờ PC...";
   });
-  renderDashboard();
+  renderDashboard(true);
   updateMacroBannerUI("BOTH", "⏳ Đang đợi tải xong 7 file rồi mới chạy Macro...");
-  syncStateToServer("Đã kích hoạt chu trình khép kín: <b>Tải 7 file → GET_WIP → GET_DATA</b>!", "Tự động hóa", "BOTH");
+  syncStateToServer("Đã kích hoạt chu trình khép kín: Tải 7 file -> GET_WIP -> GET_DATA!", "Tự động hóa", "BOTH");
 };
 
 const todayISO = new Date().toISOString().split("T")[0];
@@ -1369,7 +1491,15 @@ const dToEl = document.getElementById("dateTo");
 if (dFromEl) dFromEl.value = todayISO;
 if (dToEl) dToEl.value = todayISO;
 
-renderDashboard();
+renderDashboard(true);
 loadFromServer();
-setInterval(() => loadFromServer(true), 3000);
+
+// Tạm dừng gọi ngầm khi ẩn tab trên điện thoại để tiết kiệm pin & dữ liệu, tự tải lại ngay khi mở lại tab
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) loadFromServer(true);
+});
+
+setInterval(() => {
+  if (!document.hidden) loadFromServer(true);
+}, 2500);
 // ==================== [HẾT JS 4B] ====================================================================

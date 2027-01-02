@@ -1,4 +1,4 @@
-/* ==================== [CSS 1: HEADER CĂN GIỮA, CHUNG HÀNG NÚT & 5 THẺ KPI] ==================== */
+/* ==================== [CSS 1: HEADER CĂN GIỮA, THANH CÔNG CỤ GỌN & 5 THẺ KPI] ==================== */
 @import url('https://googleapis.com');
 
 :root {
@@ -38,7 +38,7 @@ body {
 /* BANNER HEADER CĂN GIỮA */
 .top-header {
   position: relative;
-  overflow: hidden;
+  overflow: visible;
   border-radius: 24px;
   padding: 24px 28px 22px;
   background: linear-gradient(135deg, #f3faf6 0%, #e5f3fa 48%, #ede8fe 100%);
@@ -49,6 +49,7 @@ body {
     0 18px 36px -8px rgba(15, 23, 42, 0.14),
     0 6px 14px -3px rgba(15, 23, 42, 0.06),
     inset 0 2px 1px rgba(255, 255, 255, 1);
+  z-index: 20;
 }
 
 .header-wave-svg {
@@ -58,6 +59,8 @@ body {
   height: 100%;
   pointer-events: none;
   z-index: 1;
+  border-radius: 24px;
+  overflow: hidden;
 }
 
 .header-center-wrap {
@@ -111,14 +114,14 @@ body {
   font-weight: 700;
 }
 
-/* THANH CHỨA TẤT CẢ CHIP TRẠNG THÁI & NÚT BẤM CHUNG 1 HÀNG */
+/* THANH CÔNG CỤ GỌN 1 HÀNG */
 .header-unified-bar {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  gap: 7px;
-  margin-top: 8px;
+  gap: 8px;
+  margin-top: 10px;
   width: 100%;
 }
 
@@ -133,26 +136,15 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.77rem;
+  font-size: 0.78rem;
   font-weight: 700;
   color: #334155;
   background: rgba(255, 255, 255, 0.84);
   border: 1px solid rgba(255, 255, 255, 0.96);
-  padding: 6px 12px;
+  padding: 7px 13px;
   border-radius: 99px;
   box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
   white-space: nowrap;
-}
-
-.meta-btn {
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-.meta-btn:hover {
-  background: #ffffff;
-  transform: translateY(-2px);
-  box-shadow: 0 8px 16px rgba(2, 132, 199, 0.16);
-  border-color: #7dd3fc;
 }
 
 .dot-live {
@@ -161,6 +153,7 @@ body {
   border-radius: 50%;
   background: #10b981;
   box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.24);
+  flex-shrink: 0;
 }
 .dot-err {
   width: 8px;
@@ -168,23 +161,74 @@ body {
   border-radius: 50%;
   background: #ef4444;
   box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.24);
-}
-
-.btn-glass-dark {
-  background: rgba(255, 255, 255, 0.9);
-  color: #1e3a5f;
-  border: 1px solid #ffffff;
-  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.07);
-}
-.btn-glass-dark:hover {
-  background: #ffffff;
-  color: #0284c7;
+  flex-shrink: 0;
 }
 
 .btn-teal-glow {
   background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
   color: #ffffff;
   box-shadow: 0 6px 16px rgba(37, 99, 235, 0.32);
+}
+
+/* DROPDOWN TIỆN ÍCH TRÊN HEADER */
+.header-dropdown-wrap {
+  position: relative;
+  display: inline-block;
+}
+
+.header-dropdown-panel {
+  display: none;
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  min-width: 245px;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  border-radius: 16px;
+  box-shadow: 0 18px 36px rgba(15, 23, 42, 0.16);
+  padding: 8px;
+  z-index: 1000;
+  text-align: left;
+}
+
+.header-dropdown-panel.open {
+  display: block;
+}
+
+.header-dropdown-info {
+  padding: 8px 10px;
+  background: #f8fafc;
+  border-radius: 10px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #475569;
+}
+
+.header-dropdown-divider {
+  height: 1px;
+  background: #e2e8f0;
+  margin: 6px 0;
+}
+
+.header-dropdown-item {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  padding: 8px 10px;
+  border-radius: 9px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #1e3a5f;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: background 0.15s ease;
+}
+
+.header-dropdown-item:hover {
+  background: #e0f2fe;
 }
 
 /* 5 THẺ KPI PASTEL GLASS 3D */
@@ -712,28 +756,64 @@ input:focus { border-color: #0284c7; box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.1
   background: #f1f5f9; font-size: 0.77rem; font-weight: 700; color: var(--ink-2);
 }
 /* ==================== [HẾT CSS 3] ============================================================= */
-/* ==================== [CSS 4: NHẬT KÝ, BẢNG OUTPUT AT FG, MODAL & RESPONSIVE MOBILE] ==================== */
-.log-box {
-  width: 100%; height: 225px; overflow-y: auto; display: flex; flex-direction: column; gap: 7px;
-  background: rgba(255, 255, 255, 0.72); border-radius: 14px; padding: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.9);
-}
-.log-item {
-  display: flex; justify-content: space-between; align-items: center; gap: 12px;
-  background: #ffffff; padding: 8px 12px; border-radius: 10px;
-  box-shadow: 0 2px 5px rgba(15, 23, 42, 0.04); font-size: 0.79rem; color: #334155;
-  transition: transform 0.15s ease;
-}
-.log-item:hover { transform: translateX(3px); }
-.log-item b { color: #1e3a5f; }
-.log-badge {
-  background: #e0f2fe; color: #0369a1;
-  font-size: 0.7rem; font-weight: 700; padding: 2px 9px; border-radius: 99px; white-space: nowrap;
+/* ==================== [CSS 4: LIVE CONSOLE MƯỢT, BẢNG OUTPUT AT FG & TỐI ƯU MOBILE] ==================== */
+.live-console-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #dcfce7;
+  color: #15803d;
+  border: 1px solid #86efac;
+  padding: 3px 10px;
+  border-radius: 99px;
+  font-size: 0.72rem;
+  font-weight: 800;
 }
 
+.live-console-box {
+  width: 100%;
+  height: 235px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  contain: content;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  background: #0d1522;
+  border-radius: 14px;
+  padding: 12px 14px;
+  border: 1.5px solid #1e293b;
+  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.45);
+  font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+  font-size: 0.79rem;
+  line-height: 1.48;
+  color: #e2e8f0;
+  will-change: scroll-position;
+}
+
+.live-console-box::-webkit-scrollbar { width: 7px; }
+.live-console-box::-webkit-scrollbar-track { background: #162032; border-radius: 8px; }
+.live-console-box::-webkit-scrollbar-thumb { background: #475569; border-radius: 8px; }
+
+.console-line {
+  word-break: break-word;
+  padding: 1px 0;
+}
+.console-ts { color: #94a3b8; font-weight: 600; }
+.console-ok { color: #4ade80; }
+.console-err { color: #fb7185; font-weight: 600; }
+.console-warn { color: #fbbf24; }
+.console-info { color: #7dd3fc; }
+
 .fg-table-wrap {
-  width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch;
-  border-radius: 16px; background: #ffffff; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
 }
 .fg-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; text-align: right; min-width: 860px; }
 .fg-table th {
@@ -790,7 +870,7 @@ input:focus { border-color: #0284c7; box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.1
 
 .modal-backdrop {
   display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); z-index: 9000;
-  align-items: center; justify-content: center; padding: 16px; backdrop-filter: blur(4px);
+  align-items: center; justify-content: center; padding: 16px;
 }
 .modal-backdrop.open { display: flex; }
 .modal-card {
@@ -808,8 +888,19 @@ input:focus { border-color: #0284c7; box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.1
   .control-and-files-grid { grid-template-columns: 1fr; }
 }
 
+/* TỐI ƯU HIỆU NĂNG GPU & VUỐT MƯỢT TRÊN ĐIỆN THOẠI */
+@media (max-width: 768px) {
+  .glass-panel, .rep-stats {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  .glass-panel { background: rgba(255, 255, 255, 0.96); }
+  .kpi-card::after, .rep-card::after, .btn::after { display: none !important; }
+  .kpi-card, .rep-card, .btn, .btn-pill-dark { transition: none !important; }
+}
+
 @media (max-width: 680px) {
-  body { padding: 12px 12px 36px; }
+  body { padding: 12px 12px 36px; overflow-x: hidden; }
   .app-container { gap: 14px; }
   .top-header { padding: 18px 14px; border-radius: 18px; }
   .hero-title { font-size: 1.38rem; }
@@ -825,9 +916,8 @@ input:focus { border-color: #0284c7; box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.1
   .glass-panel { padding: 16px 14px; border-radius: 18px; }
   .rep-grid { grid-template-columns: 1fr; gap: 12px; }
   .inline-log-card { grid-column: span 1; }
+  .live-console-box { height: 210px; font-size: 0.74rem; padding: 10px 11px; }
   .date-row { grid-template-columns: 1fr; gap: 8px; }
   .quick-grid { grid-template-columns: 1fr; }
-
-  .log-item { flex-direction: column; align-items: flex-start; gap: 6px; font-size: 0.78rem; }
 }
 /* ==================== [HẾT CSS 4] ============================================================= */
